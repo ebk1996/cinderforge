@@ -120,18 +120,18 @@ func _physics_process(delta: float) -> void:
 		if not is_instance_valid(bot):
 			bots.erase(bot)
 			continue
-		var offset := player.global_position - bot.global_position
+		var offset: Vector3 = player.global_position - bot.global_position
 		offset.y = 0.0
-		var distance := offset.length()
+		var distance: float = offset.length()
 		if distance > 1.9:
-			var chase := offset.normalized()
+			var chase: Vector3 = offset.normalized()
 			bot.velocity.x = move_toward(bot.velocity.x, chase.x * 3.2, 12.0 * delta)
 			bot.velocity.z = move_toward(bot.velocity.z, chase.z * 3.2, 12.0 * delta)
 			bot.velocity.y -= gravity * delta
 			bot.move_and_slide()
 			bot.look_at(Vector3(player.global_position.x, bot.global_position.y, player.global_position.z), Vector3.UP)
 		else:
-			var key := bot.get_instance_id()
+			var key: int = bot.get_instance_id()
 			var cooldown: float = float(bot_cooldowns.get(key, 0.0)) - delta
 			if cooldown <= 0.0:
 				_damage_player(8.0)

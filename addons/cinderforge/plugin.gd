@@ -104,8 +104,8 @@ func _on_create_game_pressed() -> void:
 		return
 
 	for filename in ["player_controller.gd", "training_dummy.gd"]:
-		var source := STARTER_TEMPLATE_DIR + "/" + filename
-		var destination := target_dir + "/" + filename
+		var source: String = STARTER_TEMPLATE_DIR + "/" + filename
+		var destination: String = target_dir + "/" + filename
 		var copy_error := DirAccess.copy_absolute(ProjectSettings.globalize_path(source), ProjectSettings.globalize_path(destination))
 		if copy_error != OK:
 			_set_status("Could not copy %s (error %d)." % [filename, copy_error])
@@ -319,7 +319,7 @@ func _on_import_filesystem_changed() -> void:
 	if imported_resource is PackedScene:
 		var root := get_editor_interface().get_edited_scene_root()
 		if root:
-			var instance := imported_resource.instantiate()
+			var instance: Node = imported_resource.instantiate()
 			root.add_child(instance)
 			instance.owner = root
 			get_editor_interface().mark_scene_as_unsaved()
