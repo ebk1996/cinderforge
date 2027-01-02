@@ -1,0 +1,66 @@
+name: Verify Cinderforge v7 bundle
+
+on:
+  push:
+    branches: [main, "docs/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install native build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake build-essential unzip
+
+      - name: Extract published source bundle
+        run: |
+          mkdir -p extracted
+          unzip -q cinderforge-turnkey-v7.zip -d extracted
+          test -d extracted/cinderforge-turnkey-v7
+
+      - name: Run Python preflight
+        working-directory: extracted/cinderforge-turnkey-v7
+        run: python scripts/preflight.py
+
+      - name: Run compiler unit tests
+        working-directory: extracted/cinderforge-turnkey-v7
+        run: python -m unittest discover -s tests -v
+
+      - name: Configure and build C++ kernel
+        working-directory: extracted/cinderforge-turnkey-v7
+        run: |
+          cmake -S cpp-kernel -B build/cpp-kernel
+          cmake --build build/cpp-kernel --config Release
+
+      - name: Install and syntax-check Express gateway
+        working-directory: extracted/cinderforge-turnkey-v7/express-gateway
+        run: |
+          npm install
+          node --check server.js
+
+      - name: Verify browser entry points and contract
+        working-directory: extracted/cinderforge-turnkey-v7
+        run: |
+          test -s portal/index.html
+          test -s react-studio/src/App.jsx
+          python -m json.tool shared/contract.schema.json > /dev/null
