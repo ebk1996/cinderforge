@@ -13,6 +13,7 @@ on:
       - "scripts/test-cforge-package.gd"
       - "scripts/test-blender-exporter.py"
       - "tools/build-game.sh"
+      - "tools/launch-cinderforge-linux.sh"
       - ".github/workflows/build-native-engine.yml"
   workflow_dispatch:
 
@@ -33,8 +34,10 @@ jobs:
           python-version: "3.12"
       - name: Verify native game, Blender exporter, and export preset contracts
         run: python3 scripts/verify-native-project.py
-      - name: Check standalone build script syntax
-        run: bash -n tools/build-game.sh
+      - name: Check standalone build and launcher script syntax
+        run: |
+          bash -n tools/build-game.sh
+          bash -n tools/launch-cinderforge-linux.sh
 
   build-godot-upstream:
     runs-on: ubuntu-24.04
@@ -119,6 +122,24 @@ jobs:
           cp upstream/godot/LICENSE.txt dist/Cinderforge/THIRD_PARTY_LICENSES/Godot-LICENSE.txt
           cp upstream/godot/AUTHORS.md dist/Cinderforge/THIRD_PARTY_LICENSES/Godot-AUTHORS.md
           printf 'Godot %s\nCommit %s\n' "${{ steps.pin.outputs.version }}" "${{ steps.pin.outputs.commit }}" > dist/Cinderforge/UPSTREAM.txt
+          mkdir -p dist/Cinderforge/export_templates/4.8.stable
+          install -m 0644 upstream/godot/bin/godot.linuxbsd.template_release.x86_64 dist/Cinderforge/export_templates/4.8.stable/linux_release.x86_64
+          printf '4.8.stable\n' > dist/Cinderforge/export_templates/4.8.stable/version.txt
+          mkdir -p dist/Cinderforge/Workspace
+          git archive HEAD | tar -x -C dist/Cinderforge/Workspace
+          install -m 0755 tools/launch-cinderforge-linux.sh dist/Cinderforge/Launch-Cinderforge.sh
+          cat > dist/Cinderforge/QUICKSTART.txt <<'EOF'
+          CINDERFORGE™ — LINUX WORKSPACE
+          
+          1. Extract the complete cinderforge-native-linux-x86_64 artifact.
+          2. Run: ./Launch-Cinderforge.sh
+          3. In the Cinderforge dock, create a playable game or import a World Studio .cforge.zip / Blender .glb.
+          4. Click Build Linux Game to export and smoke-test your game.
+          5. The sample game is also included as CinderforgeGame.x86_64.
+          
+          The launcher installs the bundled Godot 4.8 Linux export template into your user Godot template directory.
+          This package targets Linux x86_64. Other platforms are not included in this release.
+          EOF
           mkdir -p tests/fixtures
           cp /tmp/cinderforge-blender-test/sample.glb tests/fixtures/sample.glb
           cp /tmp/cinderforge-blender-test/sample.cforge.json tests/fixtures/sample.cforge.json

@@ -134,6 +134,16 @@ func _on_build_game_pressed() -> void:
 		_set_status("Could not create build/linux (error %d)." % directory_error)
 		return
 
+	var edited_root := get_editor_interface().get_edited_scene_root()
+	if edited_root == null or edited_root.scene_file_path.is_empty():
+		_set_status("Save the current scene as a project file before building.")
+		return
+	get_editor_interface().save_all_scenes()
+	var save_error := get_editor_interface().save_scene()
+	if save_error != OK:
+		_set_status("Could not save the current scene (error %d). Build cancelled." % save_error)
+		return
+
 	_set_status("Building standalone Linux game… This can take a few minutes.")
 	await get_tree().process_frame
 

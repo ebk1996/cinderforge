@@ -25,6 +25,8 @@ for required in (
     "_on_create_world_pressed",
     "_on_create_game_pressed",
     "application/run/main_scene",
+    "save_all_scenes",
+    "save_scene()",
     "FileDialog",
     "_on_asset_file_selected",
     "DirAccess.copy_absolute",
