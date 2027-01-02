@@ -13,6 +13,7 @@ assert (ROOT / "project.godot").is_file()
 assert (ROOT / "scenes/cinderforge_world.tscn").is_file()
 assert (ROOT / "addons/cinderforge/plugin.cfg").is_file()
 assert (ROOT / "scripts/test-cforge-package.gd").is_file()
+assert (ROOT / "tools/build-game.sh").is_file()
 project = (ROOT / "project.godot").read_text()
 assert 'run/main_scene="res://addons/cinderforge/templates/starter_game/main.tscn"' in project
 
@@ -74,6 +75,10 @@ addon_source = blender_addon.read_text()
 ast.parse(addon_source, filename=str(blender_addon))
 for required in ('export_format="GLB"', "export_animations=True", 'export_materials="EXPORT"', "cinderforge.asset/v1"):
     assert required in addon_source, f"Blender exporter missing: {required}"
+
+build_script = (ROOT / "tools/build-game.sh").read_text()
+for required in ("--export-release", "Linux/X11", "--quit-after 2", "GODOT_BIN"):
+    assert required in build_script, f"Game build script missing: {required}"
 
 presets = (ROOT / "export_presets.cfg").read_text()
 assert 'name="Linux/X11"' in presets
