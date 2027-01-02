@@ -43,7 +43,7 @@ func _enter_tree() -> void:
 	dock.add_child(create_game_button)
 
 	var import_button := Button.new()
-	import_button.text = "Import Blender asset (GLB / glTF)"
+	import_button.text = "Import Blender asset (GLB)"
 	import_button.pressed.connect(_on_import_asset_pressed)
 	dock.add_child(import_button)
 
@@ -138,6 +138,11 @@ func _on_asset_file_selected(source_path: String) -> void:
 	if copy_error != OK:
 		_set_status("Asset copy failed (error %d)." % copy_error)
 		return
+
+	var manifest_source := source_path.get_basename() + ".cforge.json"
+	if FileAccess.file_exists(manifest_source):
+		var manifest_destination := destination.get_basename() + ".cforge.json"
+		DirAccess.copy_absolute(manifest_source, ProjectSettings.globalize_path(manifest_destination))
 
 	pending_asset_path = destination
 	var filesystem := get_editor_interface().get_resource_filesystem()
