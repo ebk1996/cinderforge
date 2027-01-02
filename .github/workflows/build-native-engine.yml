@@ -1,6 +1,22 @@
 name: Cinderforge native engine build
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "engine/native/**"
+      - "addons/cinderforge/**"
+      - "tools/blender/**"
+      - "project.godot"
+      - "export_presets.cfg"
+      - "scenes/**"
+      - "scripts/verify-native-project.py"
+      - "scripts/test-cforge-package.gd"
+      - "scripts/test-blender-exporter.py"
+      - "tools/build-game.sh"
+      - "tools/launch-cinderforge-linux.sh"
+      - ".github/workflows/build-native-engine.yml"
   pull_request:
     paths:
       - "engine/native/**"
