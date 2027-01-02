@@ -1,0 +1,15 @@
+; Cinderforge™ native editor project
+; Godot Engine 4.8-stable baseline. See engine/native/godot.lock.json.
+config_version=5
+
+[application]
+config/name="Cinderforge"
+config/description="NOVA Cinderforge native game creation workspace"
+run/main_scene="res://scenes/cinderforge_world.tscn"
+
+[editor_plugins]
+enabled=PackedStringArray("res://addons/cinderforge/plugin.cfg")
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
