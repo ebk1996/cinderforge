@@ -45,7 +45,7 @@ func _enter_tree() -> void:
 	dock.add_child(create_game_button)
 
 	var import_button := Button.new()
-	import_button.text = "Import Blender asset (GLB)"
+	import_button.text = "Import World / Blender package"
 	import_button.pressed.connect(_on_import_asset_pressed)
 	dock.add_child(import_button)
 
@@ -63,10 +63,10 @@ func _enter_tree() -> void:
 	dock.add_child(status_label)
 
 	asset_dialog = FileDialog.new()
-	asset_dialog.title = "Import a Blender-exported game asset"
+	asset_dialog.title = "Import a Cinderforge or Blender game asset"
 	asset_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	asset_dialog.access = FileDialog.ACCESS_FILESYSTEM
-	asset_dialog.filters = PackedStringArray(["*.zip ; Cinderforge World Package", "*.glb ; glTF Binary"])
+	asset_dialog.filters = PackedStringArray(["*.zip ; Cinderforge World Studio package or Blender asset package", "*.glb ; glTF Binary"])
 	asset_dialog.file_selected.connect(_on_asset_file_selected)
 	dock.add_child(asset_dialog)
 
