@@ -25,7 +25,7 @@ Blender remains a separate GPL-licensed authoring application. Cinderforge integ
 
 ## Native engine and build
 
-The native engine baseline is Godot Engine **4.8-stable**, pinned to commit `6b1d9928daae3867beddb1110a99468b4b09cf34`. Godot's integrated Jolt physics module is used. The native editor and Linux release export template are built from upstream source in GitHub Actions, with upstream licenses and author notices retained.
+The native engine baseline is Godot Engine **4.8-stable**, pinned to commit `6b1d9928daae3867beddb1110a99468b4b09cf34`. Godot's integrated Jolt physics module is used. The native editor binary is the official Godot 4.8 Linux release verified by SHA-256; the Linux release export template is built from the exact pinned upstream source commit in GitHub Actions. Upstream licenses and author notices are retained.
 
 The CI workflow validates the project, opens the editor headlessly, exports the playable sample as a standalone Linux x86_64 executable, runs the exported game headlessly and publishes the editor/game artifact with logs.
 
