@@ -34,7 +34,11 @@ for required in (
     ".cforge.json",
     "ZIPReader.new()",
     "MAX_IMPORTED_ASSET_BYTES",
+    "MAX_MANIFEST_BYTES",
     "archive.read_file(glb_entry)",
+    "manifest_entry",
+    "manifest_value.get(\"asset_file\", \"\")",
+    "func _is_valid_glb",
 ):
     assert required in plugin, f"Missing editor workflow: {required}"
 
