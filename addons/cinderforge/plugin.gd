@@ -56,7 +56,8 @@ func _on_create_world_pressed() -> void:
 	var world_environment := WorldEnvironment.new()
 	world_environment.name = "WorldEnvironment"
 	var environment := Environment.new()
-	environment.background_mode = Environment.BG_SKY
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.025, 0.035, 0.055)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.12, 0.16, 0.22)
 	environment.ambient_light_energy = 0.7
@@ -72,6 +73,10 @@ func _on_create_world_pressed() -> void:
 
 	var ground := StaticBody3D.new()
 	ground.name = "Ground"
+	ground.position.y = -0.25
+	root.add_child(ground)
+	ground.owner = root
+
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.name = "Mesh"
 	var mesh := BoxMesh.new()
@@ -79,6 +84,7 @@ func _on_create_world_pressed() -> void:
 	mesh_instance.mesh = mesh
 	ground.add_child(mesh_instance)
 	mesh_instance.owner = root
+
 	var collision := CollisionShape3D.new()
 	collision.name = "Collision"
 	var shape := BoxShape3D.new()
@@ -86,9 +92,6 @@ func _on_create_world_pressed() -> void:
 	collision.shape = shape
 	ground.add_child(collision)
 	collision.owner = root
-	ground.position.y = -0.25
-	root.add_child(ground)
-	ground.owner = root
 
 	var packed_scene := PackedScene.new()
 	var pack_error := packed_scene.pack(root)
