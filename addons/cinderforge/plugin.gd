@@ -161,6 +161,14 @@ func _on_build_game_pressed() -> void:
 			push_error(str(line))
 		return
 
+	var chmod_output: Array = []
+	var chmod_exit := OS.execute("chmod", PackedStringArray(["+x", output_path]), chmod_output, true)
+	if chmod_exit != 0:
+		_set_status("Game exported, but its executable permission could not be set (exit %d)." % chmod_exit)
+		for line in chmod_output:
+			push_error(str(line))
+		return
+
 	var game_output: Array = []
 	var smoke_exit := OS.execute(output_path, PackedStringArray([
 		"--headless", "--quit-after", "2"
