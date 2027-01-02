@@ -135,7 +135,8 @@ jobs:
           dist/Cinderforge/CinderforgeEditor --headless --path . --script scripts/test-cforge-package.gd --verbose 2>&1 | tee dist/Cinderforge/package-import-smoke.log
           set -o pipefail
           GODOT_BIN="$PWD/dist/Cinderforge/CinderforgeEditor" bash tools/build-game.sh 2>&1 | tee dist/Cinderforge/game-export-and-smoke.log
-          test -s dist/Cinderforge/CinderforgeGame.x86_64
+          test -s build/linux/CinderforgeGame.x86_64
+          cp build/linux/CinderforgeGame.x86_64 dist/Cinderforge/CinderforgeGame.x86_64
 
       - name: Publish native editor and runnable game artifact
         uses: actions/upload-artifact@v4
