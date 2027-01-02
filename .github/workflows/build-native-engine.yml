@@ -32,6 +32,8 @@ jobs:
           python-version: "3.12"
       - name: Verify native game, Blender exporter, and export preset contracts
         run: python3 scripts/verify-native-project.py
+      - name: Check standalone build script syntax
+        run: bash -n tools/build-game.sh
 
   build-godot-upstream:
     runs-on: ubuntu-24.04
