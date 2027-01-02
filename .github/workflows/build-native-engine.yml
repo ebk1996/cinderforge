@@ -10,6 +10,7 @@ on:
       - "export_presets.cfg"
       - "scenes/**"
       - "scripts/verify-native-project.py"
+      - "scripts/test-cforge-package.gd"
       - ".github/workflows/build-native-engine.yml"
   workflow_dispatch:
 
