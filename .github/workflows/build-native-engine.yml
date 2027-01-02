@@ -124,3 +124,37 @@ jobs:
           path: dist/Cinderforge/
           if-no-files-found: error
           retention-days: 14
+
+
+  verify-fleet-world-studio:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out NOVA Fleet World Studio source
+        uses: actions/checkout@v4
+        with:
+          repository: ebk1996/nova-fleet
+          ref: main
+          path: nova-fleet
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check browser editor module syntax
+        working-directory: nova-fleet
+        run: |
+          python3 - <<'PY' | node --input-type=module --check
+          from pathlib import Path
+          html = Path("apps/nova-fleet/public/cinderforge/studio/index.html").read_text()
+          start_tag = '<script type="module">'
+          start = html.index(start_tag) + len(start_tag)
+          end = html.index("</script>", start)
+          print(html[start:end])
+          PY
+      - name: Check gameplay runtime module syntax
+        working-directory: nova-fleet
+        run: node --input-type=module --check < apps/nova-fleet/public/cinderforge/studio/game-runtime.js
+      - name: Run World Studio integration regression tests
+        working-directory: nova-fleet
+        run: node scripts/test-cinderforge-world-studio.mjs
+      - name: Run gameplay runtime regression tests
+        working-directory: nova-fleet
+        run: node scripts/test-cinderforge-runtime.mjs
