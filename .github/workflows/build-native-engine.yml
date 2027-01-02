@@ -10,6 +10,8 @@ on:
       - "export_presets.cfg"
       - "scenes/**"
       - "scripts/verify-native-project.py"
+      - "scripts/test-cforge-package.gd"
+      - "tools/build-game.sh"
       - ".github/workflows/build-native-engine.yml"
   workflow_dispatch:
 
@@ -30,6 +32,8 @@ jobs:
           python-version: "3.12"
       - name: Verify native game, Blender exporter, and export preset contracts
         run: python3 scripts/verify-native-project.py
+      - name: Check standalone build script syntax
+        run: bash -n tools/build-game.sh
 
   build-godot-upstream:
     runs-on: ubuntu-24.04
@@ -79,14 +83,27 @@ jobs:
           restore-keys: |
             godot-4.8-linuxbsd-editor-${{ runner.os }}-
 
-      - name: Build unmodified Godot 4.8 editor and Linux export template
+      - name: Download and verify official Godot 4.8 editor binary
+        shell: bash
+        run: |
+          curl -fL --retry 3 "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip" -o /tmp/godot-editor.zip
+          echo "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  /tmp/godot-editor.zip" | sha256sum -c -
+          mkdir -p /tmp/godot-editor
+          unzip -q /tmp/godot-editor.zip -d /tmp/godot-editor
+          editor="$(find /tmp/godot-editor -maxdepth 1 -type f -name 'Godot_v4.8-stable_linux.x86_64' -print -quit)"
+          test -n "$editor"
+          mkdir -p dist/Cinderforge/THIRD_PARTY_LICENSES
+          cp "$editor" dist/Cinderforge/CinderforgeEditor
+          chmod +x dist/Cinderforge/CinderforgeEditor
+          test "$("$PWD/dist/Cinderforge/CinderforgeEditor" --version | head -n 1 | cut -d. -f1-2)" = "4.8"
+
+      - name: Build pinned Godot 4.8 Linux release export template from source
         working-directory: upstream/godot
         shell: bash
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           export SCONS_CACHE="$HOME/.cache/scons"
           export SCONS_CACHE_LIMIT=10
-          scons platform=linuxbsd target=editor -j2
           scons platform=linuxbsd target=template_release -j2
 
       - name: Smoke-test editor, export a standalone game, and run it headlessly
@@ -94,11 +111,19 @@ jobs:
         run: |
           mkdir -p dist/Cinderforge/THIRD_PARTY_LICENSES
           mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable"
-          cp upstream/godot/bin/godot.linuxbsd.editor.x86_64 dist/Cinderforge/CinderforgeEditor
           cp upstream/godot/bin/godot.linuxbsd.template_release.x86_64 "$HOME/.local/share/godot/export_templates/4.8.stable/linux_release.x86_64"
           cp upstream/godot/LICENSE.txt dist/Cinderforge/THIRD_PARTY_LICENSES/Godot-LICENSE.txt
           cp upstream/godot/AUTHORS.md dist/Cinderforge/THIRD_PARTY_LICENSES/Godot-AUTHORS.md
           printf 'Godot %s\nCommit %s\n' "${{ steps.pin.outputs.version }}" "${{ steps.pin.outputs.commit }}" > dist/Cinderforge/UPSTREAM.txt
+          mkdir -p tests/fixtures
+          python3 - <<'PY'
+          import json
+          from zipfile import ZipFile, ZIP_DEFLATED
+          manifest = {"schema": "cinderforge.asset/v1", "format": "glb", "source": "CI fixture", "asset_file": "sample.glb"}
+          with ZipFile("tests/fixtures/cinderforge-test-package.zip", "w", ZIP_DEFLATED) as archive:
+              archive.writestr("sample.glb", b"glTF" + bytes(16))
+              archive.writestr("sample.cforge.json", json.dumps(manifest))
+          PY
           chmod +x dist/Cinderforge/CinderforgeEditor
           set -o pipefail
           dist/Cinderforge/CinderforgeEditor --headless --editor --path . --quit --verbose 2>&1 | tee dist/Cinderforge/editor-smoke.log
@@ -107,15 +132,11 @@ jobs:
             exit 1
           fi
           set -o pipefail
-          dist/Cinderforge/CinderforgeEditor --headless --path . --export-release "Linux/X11" dist/Cinderforge/CinderforgeGame.x86_64 --verbose 2>&1 | tee dist/Cinderforge/game-export.log
-          test -s dist/Cinderforge/CinderforgeGame.x86_64
-          chmod +x dist/Cinderforge/CinderforgeGame.x86_64
+          dist/Cinderforge/CinderforgeEditor --headless --path . --script scripts/test-cforge-package.gd --verbose 2>&1 | tee dist/Cinderforge/package-import-smoke.log
           set -o pipefail
-          dist/Cinderforge/CinderforgeGame.x86_64 --headless --quit-after 2 --verbose 2>&1 | tee dist/Cinderforge/game-smoke.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load resource" dist/Cinderforge/game-smoke.log; then
-            echo "Exported Cinderforge game reported a runtime error."
-            exit 1
-          fi
+          GODOT_BIN="$PWD/dist/Cinderforge/CinderforgeEditor" bash tools/build-game.sh 2>&1 | tee dist/Cinderforge/game-export-and-smoke.log
+          test -s build/linux/CinderforgeGame.x86_64
+          cp build/linux/CinderforgeGame.x86_64 dist/Cinderforge/CinderforgeGame.x86_64
 
       - name: Publish native editor and runnable game artifact
         uses: actions/upload-artifact@v4
@@ -124,3 +145,4 @@ jobs:
           path: dist/Cinderforge/
           if-no-files-found: error
           retention-days: 14
+
