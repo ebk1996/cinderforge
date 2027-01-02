@@ -19,7 +19,7 @@ The Fleet-hosted browser World Studio remains a fast scene-authoring and preview
 1. Build a scene in [NOVA Cinderforge World Studio](https://fleet.novacode.win/cinderforge/studio/).
 2. Choose **Export for Native Cinderforge**. The browser downloads a self-contained `.glb` containing the visible scene geometry/materials and a matching `.cforge.json` manifest.
 3. Keep both files in the same folder.
-4. Open the native Cinderforge/Godot project, choose **Import Blender asset (GLB)**, and select the GLB. The importer copies the sidecar when present, runs the Godot import scan and inserts the imported scene into the currently open native level.
+4. Open the native Cinderforge/Godot project, choose **Import Blender asset (GLB)**, and select the `.cforge.zip` package. The importer safely extracts the single GLB and validated sidecar into the project's imported-assets folder, runs the Godot import scan and inserts the imported scene into the currently open native level.
 
 This handoff is deliberately file-based. The browser studio does not claim to run Godot inside the browser or to directly invoke Blender. Native game logic, physics, scene scripting and executable exports happen in the Godot project.
 
