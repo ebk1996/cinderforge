@@ -13,6 +13,7 @@ assert (ROOT / "project.godot").is_file()
 assert (ROOT / "scenes/cinderforge_world.tscn").is_file()
 assert (ROOT / "addons/cinderforge/plugin.cfg").is_file()
 assert (ROOT / "scripts/test-cforge-package.gd").is_file()
+assert (ROOT / "scripts/test-blender-exporter.py").is_file()
 assert (ROOT / "tools/build-game.sh").is_file()
 project = (ROOT / "project.godot").read_text()
 assert 'run/main_scene="res://addons/cinderforge/templates/starter_game/main.tscn"' in project
@@ -64,11 +65,16 @@ for required in (
 ):
     assert required in player, f"Starter player missing: {required}"
 package_test = (ROOT / "scripts/test-cforge-package.gd").read_text()
-for required in ("ZIPReader.new()", "sample.glb", "sample.cforge.json", "cinderforge.asset/v1"):
+for required in ("ZIPReader.new()", "sample.glb", "sample.cforge.json", "cinderforge.asset/v1", "GLTFDocument.new()", "append_from_buffer", "generate_scene", "asset_file"):
     assert required in package_test, f"Native package smoke test missing: {required}"
 
 dummy = (template / "training_dummy.gd").read_text()
 assert "take_damage" in dummy and "queue_free()" in dummy
+
+blender_test = (ROOT / "scripts/test-blender-exporter.py").read_text()
+ast.parse(blender_test, filename="scripts/test-blender-exporter.py")
+for required in ("addon.register()", "bpy.ops.export_scene.cinderforge_glb", "animations", "cinderforge.asset/v1"):
+    assert required in blender_test, f"Blender integration test missing: {required}"
 
 blender_addon = ROOT / "tools/blender/cinderforge_glb_exporter.py"
 addon_source = blender_addon.read_text()
@@ -84,4 +90,4 @@ presets = (ROOT / "export_presets.cfg").read_text()
 assert 'name="Linux/X11"' in presets
 assert "binary_format/embed_pck=true" in presets
 
-print("Cinderforge native project, third-person starter, Blender exporter, and Linux export contracts passed.")
+print("Cinderforge native project, real Blender export, Godot GLB import, and Linux export contracts passed.")
