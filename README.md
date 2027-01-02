@@ -4,7 +4,9 @@ Cinderforge is NOVA's native game-production workspace. It is built on a pinned 
 
 ## Build a playable game
 
-Open this repository with the Cinderforge/Godot 4.8 editor. The project starts in a playable third-person sample: WASD movement, Space jump, physics-backed ground and a damageable target.
+Open this repository with the Cinderforge/Godot 4.8 editor. The project starts in a playable third-person sample: spring-arm follow camera, responsive WASD movement, Space jump, physics-backed ground, and a forward melee attack with cooldown against a damageable target.
+
+The browser World Studio can now hand scenes into the native engine: use **Export for Native Cinderforge** to download a `.glb` plus `.cforge.json` sidecar, then import the GLB through the native dock. The handoff is file-based and explicit; it does not pretend the browser is running Godot.
 
 The **Cinderforge** dock provides:
 - **Create playable game project** — generate a named game folder with its own scene and player/gameplay scripts.
