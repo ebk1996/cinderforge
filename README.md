@@ -1,40 +1,34 @@
 # Cinderforge™ — NOVA Native Game Creation Engine
 
-Cinderforge is NOVA's native game-creation product. The repository now contains two distinct tracks:
+Cinderforge is NOVA's native game-production workspace. It is built on a pinned Godot 4.8-stable upstream engine, with NOVA-owned editor workflows and a Blender-to-GLB asset pipeline.
 
-- **Native engine foundation:** a Godot 4.8-stable source build pinned to an immutable upstream commit, with a NOVA-owned editor dock and starter-world workflow.
-- **Cinderforge v7 service scaffold:** the earlier portal, gateway, Python compiler, C++ kernel, React component, and shared contract starter. It remains a scaffold and is not yet wired into one production service.
+## Build a playable game
 
-The native engine is built from upstream source in GitHub Actions. Cinderforge does not misrepresent third-party engine code as NOVA-original code; upstream notices are retained in the build artifact. NOVA-owned editor extensions, project workflows, APIs, services, templates, and future enhancements are maintained separately.
+Open this repository with the Cinderforge/Godot 4.8 editor. The project starts in a playable third-person sample: WASD movement, Space jump, physics-backed ground and a damageable target.
 
-## Native editor
+The **Cinderforge** dock provides:
+- **Create playable game project** — generate a named game folder with its own scene and player/gameplay scripts.
+- **Import Blender asset** — bring a single-file GLB into the current level, including glTF-compatible geometry, PBR materials, textures and animation tracks.
+- **Create / open starter world** — retain the original scene-authoring workflow.
 
-Clone with the pinned engine source submodule, then open the project with a Godot 4.8 editor:
+See [Native Engine build and roadmap](docs/NATIVE_ENGINE.md) for the full workflow.
 
-```bash
-git clone --recurse-submodules https://github.com/ebk1996/cinderforge.git
-cd cinderforge
-godot --editor --path .
-```
+## Blender pipeline
 
-The exact Godot 4.8 source is checked out at `upstream/godot`. The submodule pointer, `.gitmodules`, and `engine/native/godot.lock.json` all pin the same immutable upstream commit.
+Install `tools/blender/cinderforge_glb_exporter.py` in Blender 3.6+ as an add-on. Export selected objects or the full scene through **File → Export → Cinderforge GLB (.glb)**. The exporter writes a self-contained GLB and a Cinderforge metadata sidecar. Import the GLB through the Cinderforge dock or drag it from Godot's FileSystem panel into a level.
 
-The **Cinderforge** dock provides a **Create / open starter world** action. It creates a scene with a world environment, key light, ground mesh, and collision body.
+Blender remains a separate GPL-licensed authoring application. Cinderforge integrates through the glTF/GLB interchange format; it does not embed Blender code or bundle Blender binaries.
 
-See [Native Engine build and roadmap](docs/NATIVE_ENGINE.md) and the exact upstream pin at [engine/native/godot.lock.json](engine/native/godot.lock.json).
+## Native engine and build
 
-## Build verification
+The native engine baseline is Godot Engine **4.8-stable**, pinned to commit `6b1d9928daae3867beddb1110a99468b4b09cf34`. Godot's integrated Jolt physics module is used. The native editor and Linux release export template are built from upstream source in GitHub Actions, with upstream licenses and author notices retained.
 
-GitHub Actions workflow **Cinderforge native engine build**:
-- Verifies the pinned upstream commit.
-- Builds the unmodified Godot Linux editor from source.
-- Opens the Cinderforge project in headless editor mode to smoke-test plugin loading.
-- Publishes the editor binary with Godot's license and author notices.
+The CI workflow validates the project, opens the editor headlessly, exports the playable sample as a standalone Linux x86_64 executable, runs the exported game headlessly and publishes the editor/game artifact with logs.
 
-## Existing v7 scaffold
+## Honest platform status
 
-The v7 bundle is not a one-command installer or a complete production engine. Its component limitations and setup steps are documented in [docs/INSTALL.md](docs/INSTALL.md). The native editor foundation does not silently claim those services are already integrated.
+The verified automated target is Linux x86_64. Windows/macOS/mobile/web export templates, signing, installers, multiplayer services, collaboration and a complete AAA authoring suite are not claimed as shipped. The earlier Cinderforge v7 portal/gateway/Python/C++ bundle remains a scaffold and is not the native engine runtime.
 
-## License
+## Licensing
 
-The Cinderforge-owned files in this repository are MIT-licensed under [LICENSE](LICENSE). The Godot source and build remain separately licensed under MIT; see the upstream license included in each build artifact.
+Cinderforge-owned integration files are MIT-licensed under [LICENSE](LICENSE). Godot's MIT license and AUTHORS notice are retained in build artifacts. Blender remains separately licensed; only the standard glTF/GLB interchange contract is used.
