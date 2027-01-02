@@ -29,6 +29,9 @@ for required in (
     "get_editor_interface",
     "manifest_source",
     ".cforge.json",
+    "ZIPReader.new()",
+    "MAX_IMPORTED_ASSET_BYTES",
+    "archive.read_file(glb_entry)",
 ):
     assert required in plugin, f"Missing editor workflow: {required}"
 
