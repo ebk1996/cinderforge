@@ -9,11 +9,15 @@ The native engine is built from upstream source in GitHub Actions. Cinderforge d
 
 ## Native editor
 
-Install Godot 4.8-stable and open this repository as a project:
+Clone with the pinned engine source submodule, then open the project with a Godot 4.8 editor:
 
 ```bash
+git clone --recurse-submodules https://github.com/ebk1996/cinderforge.git
+cd cinderforge
 godot --editor --path .
 ```
+
+The exact Godot 4.8 source is checked out at `upstream/godot`. The submodule pointer, `.gitmodules`, and `engine/native/godot.lock.json` all pin the same immutable upstream commit.
 
 The **Cinderforge** dock provides a **Create / open starter world** action. It creates a scene with a world environment, key light, ground mesh, and collision body.
 
