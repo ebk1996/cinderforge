@@ -1,0 +1,61 @@
+name: Cinderforge security scan
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cinderforge-security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gitleaks:
+    name: Scan NOVA-owned source for secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare tracked source scan (exclude upstream submodule and binary archive)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          import subprocess
+
+          root = Path.cwd()
+          target = Path("/tmp/cinderforge-secret-scan")
+          target.mkdir(parents=True, exist_ok=True)
+          paths = subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0")
+          copied = 0
+          for raw in paths:
+              if not raw:
+                  continue
+              rel = Path(raw.decode("utf-8"))
+              posix = rel.as_posix()
+              if posix.startswith("upstream/godot/") or posix == "upstream/godot":
+                  continue
+              if posix.endswith(".zip") or ".git/" in posix:
+                  continue
+              source = root / rel
+              if not source.is_file():
+                  continue
+              destination = target / rel
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source, destination)
+              copied += 1
+          if not copied:
+              raise SystemExit("No tracked source files found for security scan.")
+          print(f"Prepared {copied} tracked NOVA-owned source files for Gitleaks.")
+          PY
+
+      - name: Run Gitleaks with redacted findings
+        run: |
+          docker run --rm \
+            -v "/tmp/cinderforge-secret-scan:/repo" \
+            zricethezav/gitleaks:v8.24.2 \
+            dir /repo --redact --exit-code 1 --no-banner
