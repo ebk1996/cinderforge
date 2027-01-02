@@ -5,6 +5,8 @@ const DOCK_TITLE := "Cinderforge"
 const STARTER_SCENE_PATH := "res://scenes/cinderforge_world.tscn"
 const STARTER_TEMPLATE_DIR := "res://addons/cinderforge/templates/starter_game"
 const IMPORT_DIR := "res://assets/imported"
+const MAX_IMPORTED_ASSET_BYTES := 250 * 1024 * 1024
+const MAX_MANIFEST_BYTES := 1024 * 1024
 
 var dock: VBoxContainer
 var status_label: Label
@@ -64,7 +66,7 @@ func _enter_tree() -> void:
 	asset_dialog.title = "Import a Blender-exported game asset"
 	asset_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	asset_dialog.access = FileDialog.ACCESS_FILESYSTEM
-	asset_dialog.filters = PackedStringArray(["*.glb ; glTF Binary (recommended)"])
+	asset_dialog.filters = PackedStringArray(["*.zip ; Cinderforge World Package", "*.glb ; glTF Binary"])
 	asset_dialog.file_selected.connect(_on_asset_file_selected)
 	dock.add_child(asset_dialog)
 
@@ -123,8 +125,11 @@ func _on_import_asset_pressed() -> void:
 
 func _on_asset_file_selected(source_path: String) -> void:
 	var extension := source_path.get_extension().to_lower()
+	if extension == "zip":
+		_import_cinderforge_package(source_path)
+		return
 	if extension != "glb":
-		_set_status("Export Blender assets as a single-file GLB first; this keeps textures and materials together.")
+		_set_status("Choose a Cinderforge .zip package or a self-contained Blender GLB.")
 		return
 
 	var directory_error := DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(IMPORT_DIR))
@@ -144,13 +149,73 @@ func _on_asset_file_selected(source_path: String) -> void:
 		var manifest_destination := destination.get_basename() + ".cforge.json"
 		DirAccess.copy_absolute(manifest_source, ProjectSettings.globalize_path(manifest_destination))
 
+	_queue_asset_import(destination, filename)
+
+
+func _import_cinderforge_package(source_path: String) -> void:
+	var directory_error := DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(IMPORT_DIR))
+	if directory_error != OK and directory_error != ERR_ALREADY_EXISTS:
+		_set_status("Could not create imported-assets folder (error %d)." % directory_error)
+		return
+
+	var archive := ZIPReader.new()
+	var open_error := archive.open(source_path)
+	if open_error != OK:
+		_set_status("Could not open Cinderforge package (error %d)." % open_error)
+		return
+
+	var glb_entries: Array[String] = []
+	var archive_entries := archive.get_files()
+	for entry in archive_entries:
+		if entry.ends_with("/") or entry.begins_with("/") or entry.contains("..") or entry.contains("\\"):
+			continue
+		if entry.get_extension().to_lower() == "glb":
+			glb_entries.append(entry)
+
+	if glb_entries.size() != 1:
+		archive.close()
+		_set_status("Package must contain exactly one GLB scene asset.")
+		return
+
+	var glb_entry := glb_entries[0]
+	var glb_bytes := archive.read_file(glb_entry)
+	if glb_bytes.is_empty() or glb_bytes.size() > MAX_IMPORTED_ASSET_BYTES:
+		archive.close()
+		_set_status("The packaged GLB is empty or exceeds the 250 MiB import limit.")
+		return
+
+	var filename := glb_entry.get_file().validate_filename()
+	var destination := IMPORT_DIR + "/" + filename
+	var output := FileAccess.open(destination, FileAccess.WRITE)
+	if output == null:
+		archive.close()
+		_set_status("Could not write imported GLB into the project.")
+		return
+	output.store_buffer(glb_bytes)
+	output.close()
+
+	var manifest_entry := glb_entry.get_basename() + ".cforge.json"
+	if archive_entries.has(manifest_entry):
+		var manifest_bytes := archive.read_file(manifest_entry)
+		if manifest_bytes.size() <= MAX_MANIFEST_BYTES:
+			var manifest_value = JSON.parse_string(manifest_bytes.get_string_from_utf8())
+			if manifest_value is Dictionary and manifest_value.get("schema", "") == "cinderforge.asset/v1":
+				var manifest_output := FileAccess.open(destination.get_basename() + ".cforge.json", FileAccess.WRITE)
+				if manifest_output:
+					manifest_output.store_buffer(manifest_bytes)
+					manifest_output.close()
+
+	archive.close()
+	_queue_asset_import(destination, filename)
+
+
+func _queue_asset_import(destination: String, filename: String) -> void:
 	pending_asset_path = destination
 	var filesystem := get_editor_interface().get_resource_filesystem()
 	if not filesystem.filesystem_changed.is_connected(_on_import_filesystem_changed):
 		filesystem.filesystem_changed.connect(_on_import_filesystem_changed, CONNECT_ONE_SHOT)
 	filesystem.scan()
-	_set_status("Copied %s. Godot is importing meshes, materials, textures and animation data…" % filename)
-
+	_set_status("Importing %s: meshes, materials, textures and animation data…" % filename)
 
 func _on_import_filesystem_changed() -> void:
 	if pending_asset_path.is_empty():
