@@ -26,7 +26,7 @@ for required in (
     "_on_asset_file_selected",
     "DirAccess.copy_absolute",
     "filesystem.scan()",
-    "EditorInterface",
+    "get_editor_interface",
 ):
     assert required in plugin, f"Missing editor workflow: {required}"
 
