@@ -50,7 +50,7 @@ The exporter preserves glTF-compatible mesh data, PBR materials, embedded textur
 GitHub Actions workflow **Cinderforge native engine build**:
 - Verifies the pinned upstream commit and license files.
 - Runs static contract tests for the native project, starter game and Blender exporter.
-- Builds the unmodified Godot 4.8 Linux editor and release export template.
+- Downloads the official Godot 4.8 Linux editor with SHA-256 verification and builds the Linux release export template from the pinned source commit.
 - Opens the Cinderforge project headlessly to smoke-test editor/plugin loading.
 - Exports the playable sample into a standalone Linux executable and runs that executable headlessly.
 - Publishes the editor, game executable, build logs and upstream notices as a workflow artifact.
