@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://addons/cinderforge/templates/starter_game/player_controller.gd" id="1_player"]
 [ext_resource type="Script" path="res://addons/cinderforge/templates/starter_game/training_dummy.gd" id="2_dummy"]
@@ -6,7 +6,7 @@
 [sub_resource type="Environment" id="Environment_world"]
 background_mode = 1
 background_color = Color(0.018, 0.027, 0.043, 1)
-ambient_light_source = 3
+ambient_light_source = 1
 ambient_light_color = Color(0.31, 0.39, 0.52, 1)
 ambient_light_energy = 0.8
 tonemap_mode = 2
@@ -54,15 +54,14 @@ position = Vector3(0, 1, 4)
 script = ExtResource("1_player")
 
 [node name="PlayerMesh" type="MeshInstance3D" parent="Player"]
-position = Vector3(0, 0.0, 0)
 mesh = SubResource("CapsuleMesh_player")
 
 [node name="PlayerCollision" type="CollisionShape3D" parent="Player"]
 shape = SubResource("CapsuleShape3D_player")
 
-[node name="Camera3D" type="Camera3D" parent="Player"]
-position = Vector3(0, 4.5, 8)
-rotation_degrees = Vector3(-22, 0, 0)
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 8, 12)
+rotation_degrees = Vector3(-30, 0, 0)
 current = true
 
 [node name="TrainingDummy" type="StaticBody3D" parent="."]
