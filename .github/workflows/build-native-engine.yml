@@ -99,6 +99,15 @@ jobs:
           cp upstream/godot/LICENSE.txt dist/Cinderforge/THIRD_PARTY_LICENSES/Godot-LICENSE.txt
           cp upstream/godot/AUTHORS.md dist/Cinderforge/THIRD_PARTY_LICENSES/Godot-AUTHORS.md
           printf 'Godot %s\nCommit %s\n' "${{ steps.pin.outputs.version }}" "${{ steps.pin.outputs.commit }}" > dist/Cinderforge/UPSTREAM.txt
+          mkdir -p tests/fixtures
+          python3 - <<'PY'
+          import json
+          from zipfile import ZipFile, ZIP_DEFLATED
+          manifest = {"schema": "cinderforge.asset/v1", "format": "glb", "source": "CI fixture", "asset_file": "sample.glb"}
+          with ZipFile("tests/fixtures/cinderforge-test-package.zip", "w", ZIP_DEFLATED) as archive:
+              archive.writestr("sample.glb", b"glTF" + bytes(16))
+              archive.writestr("sample.cforge.json", json.dumps(manifest))
+          PY
           chmod +x dist/Cinderforge/CinderforgeEditor
           set -o pipefail
           dist/Cinderforge/CinderforgeEditor --headless --editor --path . --quit --verbose 2>&1 | tee dist/Cinderforge/editor-smoke.log
@@ -106,6 +115,8 @@ jobs:
             echo "Cinderforge editor plugin smoke test reported a script load error."
             exit 1
           fi
+          set -o pipefail
+          dist/Cinderforge/CinderforgeEditor --headless --path . --script scripts/test-cforge-package.gd --verbose 2>&1 | tee dist/Cinderforge/package-import-smoke.log
           set -o pipefail
           dist/Cinderforge/CinderforgeEditor --headless --path . --export-release "Linux/X11" dist/Cinderforge/CinderforgeGame.x86_64 --verbose 2>&1 | tee dist/Cinderforge/game-export.log
           test -s dist/Cinderforge/CinderforgeGame.x86_64
