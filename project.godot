@@ -3,9 +3,9 @@
 config_version=5
 
 [application]
-config/name="Cinderforge"
-config/description="NOVA Cinderforge native game creation workspace"
-run/main_scene="res://addons/cinderforge/templates/starter_game/main.tscn"
+config/name="Cinderforge — Last Drop"
+config/description="NOVA Cinderforge battle-royale gameplay test island"
+run/main_scene="res://games/last_drop/main.tscn"
 
 [editor_plugins]
 enabled=PackedStringArray("res://addons/cinderforge/plugin.cfg")
