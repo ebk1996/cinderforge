@@ -168,6 +168,43 @@ jobs:
           test -s build/linux/CinderforgeGame.x86_64
           cp build/linux/CinderforgeGame.x86_64 dist/Cinderforge/CinderforgeGame.x86_64
 
+      - name: Create one-file Kali/Linux installer and desktop shortcut
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar -C dist -czf /tmp/cinderforge-payload.tar.gz Cinderforge
+          installer="dist/Cinderforge-Setup-Linux-x86_64.run"
+          cat > "$installer" <<'INSTALLER'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          MARKER='__CINDERFORGE_PAYLOAD_BELOW__'
+          LINE="$(awk -v marker="$MARKER" '$0 == marker { print NR + 1; exit }' "$0")"
+          if [[ -z "$LINE" ]]; then echo "Installer payload is missing." >&2; exit 2; fi
+          ROOT="$HOME/.local/opt"
+          TARGET="$ROOT/cinderforge-$(date +%Y%m%d-%H%M%S)"
+          mkdir -p "$TARGET"
+          tail -n +"$LINE" "$0" | tar -xz -C "$TARGET"
+          APP="$TARGET/Cinderforge"
+          chmod +x "$APP/CinderforgeEditor" "$APP/Launch-Cinderforge.sh"
+          mkdir -p "$HOME/.local/share/applications"
+          cat > "$HOME/.local/share/applications/cinderforge.desktop" <<DESKTOP
+          [Desktop Entry]
+          Type=Application
+          Name=Cinderforge
+          Comment=NOVA Cinderforge game development workspace
+          Exec=$APP/Launch-Cinderforge.sh
+          Terminal=false
+          Categories=Development;Game;
+          DESKTOP
+          chmod 0644 "$HOME/.local/share/applications/cinderforge.desktop"
+          echo "Cinderforge installed. Opening your Last Drop workspace…"
+          exec "$APP/Launch-Cinderforge.sh"
+          INSTALLER
+          printf '\\n%s\\n' '__CINDERFORGE_PAYLOAD_BELOW__' >> "$installer"
+          cat /tmp/cinderforge-payload.tar.gz >> "$installer"
+          chmod 0755 "$installer"
+          sha256sum "$installer" > "$installer.sha256"
+
       - name: Publish native editor and runnable game artifact
         uses: actions/upload-artifact@v4
         with:
