@@ -9,6 +9,7 @@ on:
       - "project.godot"
       - "export_presets.cfg"
       - "scenes/**"
+      - "games/**"
       - "scripts/verify-native-project.py"
       - "scripts/test-cforge-package.gd"
       - "scripts/test-blender-exporter.py"
@@ -113,7 +114,7 @@ jobs:
           export SCONS_CACHE_LIMIT=10
           scons platform=linuxbsd target=template_release -j2
 
-      - name: Smoke-test editor, export a standalone game, and run it headlessly
+      - name: Smoke-test editor, import a real Blender GLB, export and run Last Drop
         shell: bash
         run: |
           mkdir -p dist/Cinderforge/THIRD_PARTY_LICENSES
@@ -121,24 +122,21 @@ jobs:
           cp upstream/godot/bin/godot.linuxbsd.template_release.x86_64 "$HOME/.local/share/godot/export_templates/4.8.stable/linux_release.x86_64"
           cp upstream/godot/LICENSE.txt dist/Cinderforge/THIRD_PARTY_LICENSES/Godot-LICENSE.txt
           cp upstream/godot/AUTHORS.md dist/Cinderforge/THIRD_PARTY_LICENSES/Godot-AUTHORS.md
-          printf 'Godot %s\nCommit %s\n' "${{ steps.pin.outputs.version }}" "${{ steps.pin.outputs.commit }}" > dist/Cinderforge/UPSTREAM.txt
+          printf 'Godot %s\\nCommit %s\\n' "${{ steps.pin.outputs.version }}" "${{ steps.pin.outputs.commit }}" > dist/Cinderforge/UPSTREAM.txt
           mkdir -p dist/Cinderforge/export_templates/4.8.stable
           install -m 0644 upstream/godot/bin/godot.linuxbsd.template_release.x86_64 dist/Cinderforge/export_templates/4.8.stable/linux_release.x86_64
-          printf '4.8.stable\n' > dist/Cinderforge/export_templates/4.8.stable/version.txt
+          printf '4.8.stable\\n' > dist/Cinderforge/export_templates/4.8.stable/version.txt
           mkdir -p dist/Cinderforge/Workspace
           git archive HEAD | tar -x -C dist/Cinderforge/Workspace
           install -m 0755 tools/launch-cinderforge-linux.sh dist/Cinderforge/Launch-Cinderforge.sh
           cat > dist/Cinderforge/QUICKSTART.txt <<'EOF'
           CINDERFORGE™ — LINUX WORKSPACE
-          
           1. Extract the complete cinderforge-native-linux-x86_64 artifact.
           2. Run: ./Launch-Cinderforge.sh
-          3. In the Cinderforge dock, create a playable game or import a World Studio .cforge.zip / Blender .glb.
-          4. Click Build Linux Game to export and smoke-test your game.
-          5. The sample game is also included as CinderforgeGame.x86_64.
-          
-          The launcher installs the bundled Godot 4.8 Linux export template into your user Godot template directory.
-          This package targets Linux x86_64. Other platforms are not included in this release.
+          3. The default project opens Last Drop, a playable third-person arena survival prototype.
+          4. WASD move, Shift sprint, Space jump, mouse aim, left-click fire, R reload, Q build cover.
+          5. Defeat the eight rival bots, collect health/shield, and stay inside the shrinking storm.
+          6. Press F5 in the editor to replay. The standalone Last Drop game is included as CinderforgeGame.x86_64.
           EOF
           mkdir -p tests/fixtures
           cp /tmp/cinderforge-blender-test/sample.glb tests/fixtures/sample.glb
@@ -170,4 +168,3 @@ jobs:
           path: dist/Cinderforge/
           if-no-files-found: error
           retention-days: 14
-
