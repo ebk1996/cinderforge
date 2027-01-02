@@ -11,6 +11,7 @@ on:
       - "scenes/**"
       - "scripts/verify-native-project.py"
       - "scripts/test-cforge-package.gd"
+      - "scripts/test-blender-exporter.py"
       - "tools/build-game.sh"
       - ".github/workflows/build-native-engine.yml"
   workflow_dispatch:
@@ -70,7 +71,10 @@ jobs:
             build-essential pkg-config yasm \
             libx11-dev libxcursor-dev libxinerama-dev libxi-dev libxrandr-dev \
             libgl1-mesa-dev libglu1-mesa-dev libasound2-dev libpulse-dev \
-            libudev-dev libwayland-dev
+            libudev-dev libwayland-dev blender
+
+      - name: Run real Blender GLB exporter integration test
+        run: blender --background --python scripts/test-blender-exporter.py -- /tmp/cinderforge-blender-test/sample.glb
 
       - name: Install SCons
         run: python3 -m pip install --user --break-system-packages scons zstandard
@@ -116,13 +120,13 @@ jobs:
           cp upstream/godot/AUTHORS.md dist/Cinderforge/THIRD_PARTY_LICENSES/Godot-AUTHORS.md
           printf 'Godot %s\nCommit %s\n' "${{ steps.pin.outputs.version }}" "${{ steps.pin.outputs.commit }}" > dist/Cinderforge/UPSTREAM.txt
           mkdir -p tests/fixtures
+          cp /tmp/cinderforge-blender-test/sample.glb tests/fixtures/sample.glb
+          cp /tmp/cinderforge-blender-test/sample.cforge.json tests/fixtures/sample.cforge.json
           python3 - <<'PY'
-          import json
           from zipfile import ZipFile, ZIP_DEFLATED
-          manifest = {"schema": "cinderforge.asset/v1", "format": "glb", "source": "CI fixture", "asset_file": "sample.glb"}
           with ZipFile("tests/fixtures/cinderforge-test-package.zip", "w", ZIP_DEFLATED) as archive:
-              archive.writestr("sample.glb", b"glTF" + bytes(16))
-              archive.writestr("sample.cforge.json", json.dumps(manifest))
+              archive.write("tests/fixtures/sample.glb", "sample.glb")
+              archive.write("tests/fixtures/sample.cforge.json", "sample.cforge.json")
           PY
           chmod +x dist/Cinderforge/CinderforgeEditor
           set -o pipefail
