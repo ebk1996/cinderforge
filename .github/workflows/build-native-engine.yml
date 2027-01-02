@@ -34,7 +34,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: cinderforge-native-build-${{ github.ref }}
@@ -186,4 +186,22 @@ jobs:
           path: dist/Cinderforge/
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish versioned Linux release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          archive="dist/Cinderforge-Linux-x86_64.tar.gz"
+          tar -czf "$archive" -C dist Cinderforge
+          if gh release view v0.1.0 >/dev/null 2>&1; then
+            gh release upload v0.1.0 "$archive" --clobber
+          else
+            gh release create v0.1.0 "$archive" \
+              --target "$GITHUB_SHA" \
+              --title "Cinderforge 0.1.0 — Linux x86_64" \
+              --notes "Initial Cinderforge native Linux release. Includes the Godot 4.8 editor, bundled Linux export template, native workspace, Blender GLB exporter, starter project, and smoke-tested standalone sample game. Linux x86_64 only." \
+              --prerelease
+          fi
 
