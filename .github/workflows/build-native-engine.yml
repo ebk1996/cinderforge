@@ -61,7 +61,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "${{ steps.pin.outputs.commit }}"
           test -s LICENSE.txt
-          grep -q "MIT" LICENSE.txt || true
+          test -s AUTHORS.md
 
       - name: Install Linux editor build dependencies
         run: |
@@ -74,18 +74,18 @@ jobs:
       - name: Restore SCons compilation cache
         uses: actions/cache@v4
         with:
-          path: ~/.cache/scons
+          path: /home/runner/.cache/scons
           key: godot-4.8-linuxbsd-editor-${{ runner.os }}-${{ steps.pin.outputs.commit }}
           restore-keys: |
             godot-4.8-linuxbsd-editor-${{ runner.os }}-
 
       - name: Build unmodified Godot 4.8 editor
         working-directory: upstream/godot
-        env:
-          SCONS_CACHE: ~/.cache/scons
-          SCONS_CACHE_LIMIT: 10
+        shell: bash
         run: |
           export PATH="$HOME/.local/bin:$PATH"
+          export SCONS_CACHE="$HOME/.cache/scons"
+          export SCONS_CACHE_LIMIT=10
           scons platform=linuxbsd target=editor -j2
 
       - name: Run native editor against Cinderforge project
