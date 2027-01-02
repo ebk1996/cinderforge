@@ -22,7 +22,7 @@ Cinderforge uses Blender as a separate authoring application and glTF 2.0 as the
 3. Prepare your meshes, UVs, PBR materials, textures, rigs and actions. Apply object transforms and check scale/origin before export.
 4. Select the objects to export, then choose **File → Export → Cinderforge GLB (.glb)**. Choose **Selected objects** or **Entire scene**.
 5. Keep **Write Cinderforge manifest** enabled. The exporter writes one self-contained `.glb` plus a `.cforge.json` provenance/metadata sidecar. GLB is preferred over loose glTF because geometry, materials and textures travel together.
-6. In the Cinderforge dock, choose **Import Blender asset (GLB / glTF)** and select the GLB. The imported scene is inserted into the currently open level when Godot finishes importing it. You can also drag the imported scene from Godot's FileSystem dock into any level.
+6. In the Cinderforge dock, choose **Import Blender asset (GLB)** and select the GLB. The imported scene is inserted into the currently open level when Godot finishes importing it. You can also drag the imported scene from Godot's FileSystem dock into any level.
 
 The exporter preserves glTF-compatible mesh data, PBR materials, embedded textures and animation tracks. Blender-only modifiers, shader nodes, geometry-node setups, simulations and procedural systems must be baked or converted to exportable mesh/material/animation data before export; glTF does not preserve Blender's full authoring graph.
 
