@@ -20,7 +20,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.x"
+          python-version: "3.12"
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -41,6 +41,14 @@ jobs:
       - name: Run Python preflight
         working-directory: extracted/cinderforge-turnkey-v7
         run: python scripts/preflight.py
+
+      - name: Normalize legacy Python package directory
+        working-directory: extracted/cinderforge-turnkey-v7
+        run: |
+          mkdir -p python_core
+          cp python-core/compiler.py python_core/compiler.py
+          touch python_core/__init__.py
+          python -c "from python_core.compiler import compile_graph, craft_recipe, GameComponent; print('Legacy compiler import contract passed.')"
 
       - name: Run compiler unit tests
         working-directory: extracted/cinderforge-turnkey-v7
