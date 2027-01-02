@@ -27,6 +27,7 @@ for required in (
     "application/run/main_scene",
     "save_all_scenes",
     "save_scene()",
+    '"chmod"',
     "FileDialog",
     "_on_asset_file_selected",
     "DirAccess.copy_absolute",
