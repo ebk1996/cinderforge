@@ -1,53 +1,36 @@
-# Cinderforge™ — Turnkey v7 source bundle
+# Cinderforge™ — NOVA Native Game Creation Engine
 
-Cinderforge is a modular source starter containing a static portal, an Express gateway, a Python compiler module, a C++ kernel project, a React studio component, a shared JSON contract, a MongoDB model, and a small Python test suite.
+Cinderforge is NOVA's native game-creation product. The repository now contains two distinct tracks:
 
-> **Release status:** v7 is a source bundle, not a one-command installer or a verified production engine. The ZIP contains no root orchestration manifest, Docker Compose file, or complete deployment configuration. Run the preflight, tests, and native build separately. Do not expose the gateway or connect production data until the security and deployment work described in [INSTALL.md](docs/INSTALL.md) is complete.
+- **Native engine foundation:** a Godot 4.8-stable source build pinned to an immutable upstream commit, with a NOVA-owned editor dock and starter-world workflow.
+- **Cinderforge v7 service scaffold:** the earlier portal, gateway, Python compiler, C++ kernel, React component, and shared contract starter. It remains a scaffold and is not yet wired into one production service.
 
-## Quick start
+The native engine is built from upstream source in GitHub Actions. Cinderforge does not misrepresent third-party engine code as NOVA-original code; upstream notices are retained in the build artifact. NOVA-owned editor extensions, project workflows, APIs, services, templates, and future enhancements are maintained separately.
 
-1. Download the ZIP from this repository and extract it.
-2. Enter the extracted `cinderforge-turnkey-v7` directory.
-3. Review [the installation and use guide](docs/INSTALL.md).
-4. Run the Python preflight and unit tests.
-5. Build the C++ kernel with CMake.
-6. Start the Express gateway and static portal separately, following the guide.
+## Native editor
 
-Linux/macOS:
+Install Godot 4.8-stable and open this repository as a project:
 
 ```bash
-curl -fL https://raw.githubusercontent.com/ebk1996/cinderforge/main/cinderforge-turnkey-v7.zip -o cinderforge-turnkey-v7.zip
-unzip -q cinderforge-turnkey-v7.zip
-cd cinderforge-turnkey-v7
-python3 scripts/preflight.py
-python3 -m unittest discover -s tests -v
-cmake -S cpp-kernel -B build/cpp-kernel
-cmake --build build/cpp-kernel --config Release
+godot --editor --path .
 ```
 
-The above validates/builds individual components; it does **not** imply that the gateway, compiler, kernel, database, and React component are already wired into one end-to-end service.
+The **Cinderforge** dock provides a **Create / open starter world** action. It creates a scene with a world environment, key light, ground mesh, and collision body.
 
-## Included components
+See [Native Engine build and roadmap](docs/NATIVE_ENGINE.md) and the exact upstream pin at [engine/native/godot.lock.json](engine/native/godot.lock.json).
 
-- `portal/index.html` — static browser portal.
-- `express-gateway/` — Express service entry point and package manifest.
-- `python-core/compiler.py` — Python compiler module.
-- `cpp-kernel/` — CMake-based C++ kernel source.
-- `react-studio/src/App.jsx` — React studio component source.
-- `mongo-vault/model.js` — MongoDB model source.
-- `shared/contract.schema.json` — shared JSON contract schema.
-- `scripts/preflight.py` — environment/preflight checks.
-- `tests/test_compiler.py` — Python compiler tests.
+## Build verification
 
-## Current limitations
+GitHub Actions workflow **Cinderforge native engine build**:
+- Verifies the pinned upstream commit.
+- Builds the unmodified Godot Linux editor from source.
+- Opens the Cinderforge project in headless editor mode to smoke-test plugin loading.
+- Publishes the editor binary with Godot's license and author notices.
 
-- No root-level installer or single command that launches every component.
-- No Dockerfile or Compose deployment.
-- The React Studio directory contains a component source file, not a complete independently bootstrapped React application.
-- The Mongo model is source code; a running MongoDB instance, connection configuration, authentication, migrations/indexes, and tenant access controls still need to be supplied and verified.
-- Do not assume that the C++ kernel is called by the Python compiler or Express gateway until the integration is implemented and tested.
-- Do not run untrusted generated code on a production host. A production runner needs process/container isolation, resource limits, filesystem/network restrictions, authentication, authorization, audit logs, and rate limits.
+## Existing v7 scaffold
+
+The v7 bundle is not a one-command installer or a complete production engine. Its component limitations and setup steps are documented in [docs/INSTALL.md](docs/INSTALL.md). The native editor foundation does not silently claim those services are already integrated.
 
 ## License
 
-See [LICENSE](LICENSE). Preserve the upstream MIT license and copyright notice when redistributing.
+The Cinderforge-owned files in this repository are MIT-licensed under [LICENSE](LICENSE). The Godot source and build remain separately licensed under MIT; see the upstream license included in each build artifact.
