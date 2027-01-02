@@ -81,11 +81,13 @@ jobs:
           export SCONS_CACHE="$HOME/.cache/scons"
           export SCONS_CACHE_LIMIT=10
           scons platform=linuxbsd target=editor -j2
+          scons platform=linuxbsd target=template_release -j2
 
       - name: Run native editor against Cinderforge project
         run: |
           mkdir -p dist/Cinderforge/THIRD_PARTY_LICENSES
           cp upstream/godot/bin/godot.linuxbsd.editor.x86_64 dist/Cinderforge/CinderforgeEditor
+          cp upstream/godot/bin/godot.linuxbsd.template_release.x86_64 dist/Cinderforge/CinderforgePlayer
           cp upstream/godot/LICENSE.txt dist/Cinderforge/THIRD_PARTY_LICENSES/Godot-LICENSE.txt
           cp upstream/godot/AUTHORS.md dist/Cinderforge/THIRD_PARTY_LICENSES/Godot-AUTHORS.md
           printf 'Godot %s\nCommit %s\n' "${{ steps.pin.outputs.version }}" "${{ steps.pin.outputs.commit }}" > dist/Cinderforge/UPSTREAM.txt
@@ -94,6 +96,12 @@ jobs:
           dist/Cinderforge/CinderforgeEditor --headless --editor --path . --quit --verbose 2>&1 | tee dist/Cinderforge/editor-smoke.log
           if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" dist/Cinderforge/editor-smoke.log; then
             echo "Cinderforge editor plugin smoke test reported a script load error."
+            exit 1
+          fi
+          set -o pipefail
+          dist/Cinderforge/CinderforgePlayer --headless --path . --quit-after 2 --verbose 2>&1 | tee dist/Cinderforge/runtime-smoke.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load resource" dist/Cinderforge/runtime-smoke.log; then
+            echo "Cinderforge runtime smoke test reported a scene or script load error."
             exit 1
           fi
 
