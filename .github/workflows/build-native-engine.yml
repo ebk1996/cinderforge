@@ -80,14 +80,27 @@ jobs:
           restore-keys: |
             godot-4.8-linuxbsd-editor-${{ runner.os }}-
 
-      - name: Build unmodified Godot 4.8 editor and Linux export template
+      - name: Download and verify official Godot 4.8 editor binary
+        shell: bash
+        run: |
+          curl -fL --retry 3 "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip" -o /tmp/godot-editor.zip
+          echo "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  /tmp/godot-editor.zip" | sha256sum -c -
+          mkdir -p /tmp/godot-editor
+          unzip -q /tmp/godot-editor.zip -d /tmp/godot-editor
+          editor="$(find /tmp/godot-editor -maxdepth 1 -type f -name 'Godot_v4.8-stable_linux.x86_64' -print -quit)"
+          test -n "$editor"
+          mkdir -p dist/Cinderforge/THIRD_PARTY_LICENSES
+          cp "$editor" dist/Cinderforge/CinderforgeEditor
+          chmod +x dist/Cinderforge/CinderforgeEditor
+          test "$("$PWD/dist/Cinderforge/CinderforgeEditor" --version | head -n 1 | cut -d. -f1-2)" = "4.8"
+
+      - name: Build pinned Godot 4.8 Linux release export template from source
         working-directory: upstream/godot
         shell: bash
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           export SCONS_CACHE="$HOME/.cache/scons"
           export SCONS_CACHE_LIMIT=10
-          scons platform=linuxbsd target=editor -j2
           scons platform=linuxbsd target=template_release -j2
 
       - name: Smoke-test editor, export a standalone game, and run it headlessly
@@ -95,7 +108,6 @@ jobs:
         run: |
           mkdir -p dist/Cinderforge/THIRD_PARTY_LICENSES
           mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable"
-          cp upstream/godot/bin/godot.linuxbsd.editor.x86_64 dist/Cinderforge/CinderforgeEditor
           cp upstream/godot/bin/godot.linuxbsd.template_release.x86_64 "$HOME/.local/share/godot/export_templates/4.8.stable/linux_release.x86_64"
           cp upstream/godot/LICENSE.txt dist/Cinderforge/THIRD_PARTY_LICENSES/Godot-LICENSE.txt
           cp upstream/godot/AUTHORS.md dist/Cinderforge/THIRD_PARTY_LICENSES/Godot-AUTHORS.md
