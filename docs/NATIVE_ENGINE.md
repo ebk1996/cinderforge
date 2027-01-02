@@ -43,7 +43,7 @@ The exporter preserves glTF-compatible mesh data, PBR materials, embedded textur
 3. Open the generated `res://games/<game-name>/main.tscn`. The player controller and target scripts are copied into that game folder so the generated project does not depend on the add-on's starter script paths.
 4. Bring in environment/character/prop scenes from Blender or World Studio as GLB assets. Add collision shapes, lights, gameplay scripts, animation trees and UI in Godot.
 5. Press **F6** to run the current scene or **F5** to run the configured project main scene.
-6. Use **Project → Export → Linux/X11** to export a standalone Linux game. The export preset embeds the PCK in the executable.
+6. Run the repeatable build script from a terminal: `bash tools/build-game.sh`. It checks the Godot 4.8 version, exports the project with the `Linux/X11` preset, verifies the executable exists, and launches it headlessly for a smoke test. Set `GODOT_BIN=/path/to/Godot_v4.8-stable_linux.x86_64` if the executable is not on `PATH`. The export preset embeds the PCK in the executable.
 
 ## Build verification and artifact
 
@@ -55,7 +55,7 @@ GitHub Actions workflow **Cinderforge native engine build**:
 - Exports the playable sample into a standalone Linux executable and runs that executable headlessly.
 - Publishes the editor, game executable, build logs and upstream notices as a workflow artifact.
 
-The current automated distributable target is **Linux x86_64**. Windows and macOS export templates, mobile targets, web runtime, signing/notarization, installer packaging and release channels remain future build-farm work. Do not describe those targets as shipped until their export templates and runtime smoke tests are in CI.
+The current automated distributable target is **Linux x86_64**. The same `tools/build-game.sh` command is used in CI and by local developers, so the release smoke test and local build path stay aligned. Windows and macOS export templates, mobile targets, web runtime, signing/notarization, installer packaging and release channels remain future build-farm work. Do not describe those targets as shipped until their export templates and runtime smoke tests are in CI.
 
 ## Current boundaries
 
