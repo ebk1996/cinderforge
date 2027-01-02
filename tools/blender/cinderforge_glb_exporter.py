@@ -47,7 +47,7 @@ class EXPORT_SCENE_OT_cinderforge_glb(bpy.types.Operator, ExportHelper):
             filepath += ".glb"
 
         try:
-            bpy.ops.export_scene.gltf(
+            export_result = bpy.ops.export_scene.gltf(
                 filepath=filepath,
                 export_format="GLB",
                 use_selection=(self.export_scope == "SELECTED"),
@@ -58,6 +58,10 @@ class EXPORT_SCENE_OT_cinderforge_glb(bpy.types.Operator, ExportHelper):
                 export_cameras=False,
                 export_lights=False,
             )
+            if "FINISHED" not in export_result:
+                raise RuntimeError("Blender glTF exporter did not finish: " + repr(export_result))
+            if not os.path.isfile(filepath) or os.path.getsize(filepath) < 20:
+                raise RuntimeError("Blender glTF exporter reported success but produced no valid GLB file.")
             if self.write_manifest:
                 manifest = {
                     "schema": "cinderforge.asset/v1",

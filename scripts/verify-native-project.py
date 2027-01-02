@@ -20,7 +20,7 @@ assert 'run/main_scene="res://games/last_drop/main.tscn"' in project
 
 plugin = (ROOT / "addons/cinderforge/plugin.gd").read_text()
 for required in (
-    "extends EditorPlugin", "add_control_to_dock", "_on_create_world_pressed",
+    "extends EditorPlugin", "add_control_to_dock", "_on_run_project_pressed", "play_main_scene()", "_on_create_world_pressed",
     "_on_create_game_pressed", "application/run/main_scene", "save_all_scenes",
     "save_scene()", "FileDialog", "_on_asset_file_selected",
     "DirAccess.copy_absolute", "filesystem.scan()", "get_editor_interface",
@@ -73,11 +73,14 @@ blender_addon = ROOT / "tools/blender/cinderforge_glb_exporter.py"
 addon_source = blender_addon.read_text()
 ast.parse(addon_source, filename=str(blender_addon))
 for required in ('export_format="GLB"', "export_animations=True",
-                 'export_materials="EXPORT"', "cinderforge.asset/v1"):
+                 'export_materials="EXPORT"', '"FINISHED" not in export_result',
+                 "os.path.isfile(filepath)", "cinderforge.asset/v1"):
     assert required in addon_source, f"Blender exporter missing: {required}"
 
 workflow = (ROOT / ".github/workflows/build-native-engine.yml").read_text()
-for required in ("blender", "scripts/test-blender-exporter.py",
+for required in ("blender python3-numpy", "scripts/test-blender-exporter.py",
+                 "Build the Cinderforge editor from pinned Godot source",
+                 "target=editor", "last-drop-project-smoke.log",
                  "cinderforge-blender-test/sample.glb",
                  "scripts/test-cforge-package.gd", '"games/**"'):
     assert required in workflow, f"Native CI integration step missing: {required}"

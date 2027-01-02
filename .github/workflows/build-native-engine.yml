@@ -75,7 +75,7 @@ jobs:
             build-essential pkg-config yasm \
             libx11-dev libxcursor-dev libxinerama-dev libxi-dev libxrandr-dev \
             libgl1-mesa-dev libglu1-mesa-dev libasound2-dev libpulse-dev \
-            libudev-dev libwayland-dev blender
+            libudev-dev libwayland-dev blender python3-numpy
 
       - name: Run real Blender GLB exporter integration test
         run: blender --background --python scripts/test-blender-exporter.py -- /tmp/cinderforge-blender-test/sample.glb
@@ -91,19 +91,19 @@ jobs:
           restore-keys: |
             godot-4.8-linuxbsd-editor-${{ runner.os }}-
 
-      - name: Download and verify official Godot 4.8 editor binary
+      - name: Build the Cinderforge editor from pinned Godot source
+        working-directory: upstream/godot
         shell: bash
         run: |
-          curl -fL --retry 3 "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip" -o /tmp/godot-editor.zip
-          echo "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  /tmp/godot-editor.zip" | sha256sum -c -
-          mkdir -p /tmp/godot-editor
-          unzip -q /tmp/godot-editor.zip -d /tmp/godot-editor
-          editor="$(find /tmp/godot-editor -maxdepth 1 -type f -name 'Godot_v4.8-stable_linux.x86_64' -print -quit)"
-          test -n "$editor"
-          mkdir -p dist/Cinderforge/THIRD_PARTY_LICENSES
-          cp "$editor" dist/Cinderforge/CinderforgeEditor
-          chmod +x dist/Cinderforge/CinderforgeEditor
-          test "$("$PWD/dist/Cinderforge/CinderforgeEditor" --version | head -n 1 | cut -d. -f1-2)" = "4.8"
+          export PATH="$HOME/.local/bin:$PATH"
+          export SCONS_CACHE="$HOME/.cache/scons"
+          export SCONS_CACHE_LIMIT=10
+          scons platform=linuxbsd target=editor -j2
+          editor="$PWD/bin/godot.linuxbsd.editor.x86_64"
+          test -s "$editor"
+          mkdir -p "$GITHUB_WORKSPACE/dist/Cinderforge/THIRD_PARTY_LICENSES"
+          install -m 0755 "$editor" "$GITHUB_WORKSPACE/dist/Cinderforge/CinderforgeEditor"
+          test "$("$GITHUB_WORKSPACE/dist/Cinderforge/CinderforgeEditor" --version | head -n 1 | cut -d. -f1-2)" = "4.8"
 
       - name: Build pinned Godot 4.8 Linux release export template from source
         working-directory: upstream/godot
@@ -139,6 +139,8 @@ jobs:
           6. Press F5 in the editor to replay. The standalone Last Drop game is included as CinderforgeGame.x86_64.
           EOF
           mkdir -p tests/fixtures
+          test -s /tmp/cinderforge-blender-test/sample.glb
+          test -s /tmp/cinderforge-blender-test/sample.cforge.json
           cp /tmp/cinderforge-blender-test/sample.glb tests/fixtures/sample.glb
           cp /tmp/cinderforge-blender-test/sample.cforge.json tests/fixtures/sample.cforge.json
           python3 - <<'PY'
@@ -155,6 +157,11 @@ jobs:
             exit 1
           fi
           set -o pipefail
+          dist/Cinderforge/CinderforgeEditor --headless --path . --quit-after 3 --verbose 2>&1 | tee dist/Cinderforge/last-drop-project-smoke.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" dist/Cinderforge/last-drop-project-smoke.log; then
+            echo "Last Drop main scene failed to parse or launch."
+            exit 1
+          fi
           dist/Cinderforge/CinderforgeEditor --headless --path . --script scripts/test-cforge-package.gd --verbose 2>&1 | tee dist/Cinderforge/package-import-smoke.log
           set -o pipefail
           GODOT_BIN="$PWD/dist/Cinderforge/CinderforgeEditor" bash tools/build-game.sh 2>&1 | tee dist/Cinderforge/game-export-and-smoke.log
