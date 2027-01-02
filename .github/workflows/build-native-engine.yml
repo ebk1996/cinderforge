@@ -11,6 +11,7 @@ on:
       - "scenes/**"
       - "scripts/verify-native-project.py"
       - "scripts/test-cforge-package.gd"
+      - "tools/build-game.sh"
       - ".github/workflows/build-native-engine.yml"
   workflow_dispatch:
 
@@ -131,15 +132,8 @@ jobs:
           set -o pipefail
           dist/Cinderforge/CinderforgeEditor --headless --path . --script scripts/test-cforge-package.gd --verbose 2>&1 | tee dist/Cinderforge/package-import-smoke.log
           set -o pipefail
-          dist/Cinderforge/CinderforgeEditor --headless --path . --export-release "Linux/X11" dist/Cinderforge/CinderforgeGame.x86_64 --verbose 2>&1 | tee dist/Cinderforge/game-export.log
+          GODOT_BIN="$PWD/dist/Cinderforge/CinderforgeEditor" bash tools/build-game.sh 2>&1 | tee dist/Cinderforge/game-export-and-smoke.log
           test -s dist/Cinderforge/CinderforgeGame.x86_64
-          chmod +x dist/Cinderforge/CinderforgeGame.x86_64
-          set -o pipefail
-          dist/Cinderforge/CinderforgeGame.x86_64 --headless --quit-after 2 --verbose 2>&1 | tee dist/Cinderforge/game-smoke.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load resource" dist/Cinderforge/game-smoke.log; then
-            echo "Exported Cinderforge game reported a runtime error."
-            exit 1
-          fi
 
       - name: Publish native editor and runnable game artifact
         uses: actions/upload-artifact@v4
