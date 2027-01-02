@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+"""Static contract checks for the Cinderforge native game-production pipeline."""
+import ast
 import json
 from pathlib import Path
 
@@ -10,15 +12,42 @@ assert lock["license"] == "MIT"
 assert (ROOT / "project.godot").is_file()
 assert (ROOT / "scenes/cinderforge_world.tscn").is_file()
 assert (ROOT / "addons/cinderforge/plugin.cfg").is_file()
+project = (ROOT / "project.godot").read_text()
+assert 'run/main_scene="res://addons/cinderforge/templates/starter_game/main.tscn"' in project
+
 plugin = (ROOT / "addons/cinderforge/plugin.gd").read_text()
 for required in (
     "extends EditorPlugin",
     "add_control_to_dock",
     "_on_create_world_pressed",
-    "PackedScene.new()",
-    "ResourceSaver.save",
-    "open_scene_from_path",
+    "_on_create_game_pressed",
+    "application/run/main_scene",
+    "FileDialog",
+    "_on_asset_file_selected",
+    "DirAccess.copy_absolute",
+    "filesystem.scan()",
+    "get_editor_interface",
 ):
     assert required in plugin, f"Missing editor workflow: {required}"
-assert "res://addons/cinderforge/plugin.cfg" in (ROOT / "project.godot").read_text()
-print("Cinderforge native project contract passed.")
+
+template = ROOT / "addons/cinderforge/templates/starter_game"
+scene = (template / "main.tscn").read_text()
+for required in ('type="CharacterBody3D"', 'type="Camera3D"', 'type="StaticBody3D"', "GroundCollision", "TrainingDummy"):
+    assert required in scene, f"Starter game missing: {required}"
+player = (template / "player_controller.gd").read_text()
+for required in ("move_and_slide()", "KEY_W", "KEY_SPACE", "_attack()", "intersect_ray"):
+    assert required in player, f"Starter player missing: {required}"
+dummy = (template / "training_dummy.gd").read_text()
+assert "take_damage" in dummy and "queue_free()" in dummy
+
+blender_addon = ROOT / "tools/blender/cinderforge_glb_exporter.py"
+addon_source = blender_addon.read_text()
+ast.parse(addon_source, filename=str(blender_addon))
+for required in ('export_format="GLB"', "export_animations=True", 'export_materials="EXPORT"', "cinderforge.asset/v1"):
+    assert required in addon_source, f"Blender exporter missing: {required}"
+
+presets = (ROOT / "export_presets.cfg").read_text()
+assert 'name="Linux/X11"' in presets
+assert "binary_format/embed_pck=true" in presets
+
+print("Cinderforge native project, playable starter, Blender GLB exporter, and Linux export contracts passed.")

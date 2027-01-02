@@ -5,7 +5,9 @@ on:
     paths:
       - "engine/native/**"
       - "addons/cinderforge/**"
+      - "tools/blender/**"
       - "project.godot"
+      - "export_presets.cfg"
       - "scenes/**"
       - "scripts/verify-native-project.py"
       - ".github/workflows/build-native-engine.yml"
@@ -26,7 +28,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Verify pinned engine and NOVA editor integration
+      - name: Verify native game, Blender exporter, and export preset contracts
         run: python3 scripts/verify-native-project.py
 
   build-godot-upstream:
@@ -77,7 +79,7 @@ jobs:
           restore-keys: |
             godot-4.8-linuxbsd-editor-${{ runner.os }}-
 
-      - name: Build unmodified Godot 4.8 editor
+      - name: Build unmodified Godot 4.8 editor and Linux export template
         working-directory: upstream/godot
         shell: bash
         run: |
@@ -87,15 +89,17 @@ jobs:
           scons platform=linuxbsd target=editor -j2
           scons platform=linuxbsd target=template_release -j2
 
-      - name: Run native editor against Cinderforge project
+      - name: Smoke-test editor, export a standalone game, and run it headlessly
+        shell: bash
         run: |
           mkdir -p dist/Cinderforge/THIRD_PARTY_LICENSES
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable"
           cp upstream/godot/bin/godot.linuxbsd.editor.x86_64 dist/Cinderforge/CinderforgeEditor
-          cp upstream/godot/bin/godot.linuxbsd.template_release.x86_64 dist/Cinderforge/CinderforgePlayer
+          cp upstream/godot/bin/godot.linuxbsd.template_release.x86_64 "$HOME/.local/share/godot/export_templates/4.8.stable/linux_release.x86_64"
           cp upstream/godot/LICENSE.txt dist/Cinderforge/THIRD_PARTY_LICENSES/Godot-LICENSE.txt
           cp upstream/godot/AUTHORS.md dist/Cinderforge/THIRD_PARTY_LICENSES/Godot-AUTHORS.md
           printf 'Godot %s\nCommit %s\n' "${{ steps.pin.outputs.version }}" "${{ steps.pin.outputs.commit }}" > dist/Cinderforge/UPSTREAM.txt
-          chmod +x dist/Cinderforge/CinderforgeEditor dist/Cinderforge/CinderforgePlayer
+          chmod +x dist/Cinderforge/CinderforgeEditor
           set -o pipefail
           dist/Cinderforge/CinderforgeEditor --headless --editor --path . --quit --verbose 2>&1 | tee dist/Cinderforge/editor-smoke.log
           if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" dist/Cinderforge/editor-smoke.log; then
@@ -103,13 +107,17 @@ jobs:
             exit 1
           fi
           set -o pipefail
-          dist/Cinderforge/CinderforgePlayer --headless --path . --quit-after 2 --verbose 2>&1 | tee dist/Cinderforge/runtime-smoke.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load resource" dist/Cinderforge/runtime-smoke.log; then
-            echo "Cinderforge runtime smoke test reported a scene or script load error."
+          dist/Cinderforge/CinderforgeEditor --headless --path . --export-release "Linux/X11" dist/Cinderforge/CinderforgeGame.x86_64 --verbose 2>&1 | tee dist/Cinderforge/game-export.log
+          test -s dist/Cinderforge/CinderforgeGame.x86_64
+          chmod +x dist/Cinderforge/CinderforgeGame.x86_64
+          set -o pipefail
+          dist/Cinderforge/CinderforgeGame.x86_64 --headless --quit-after 2 --verbose 2>&1 | tee dist/Cinderforge/game-smoke.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load resource" dist/Cinderforge/game-smoke.log; then
+            echo "Exported Cinderforge game reported a runtime error."
             exit 1
           fi
 
-      - name: Publish native editor build artifact
+      - name: Publish native editor and runnable game artifact
         uses: actions/upload-artifact@v4
         with:
           name: cinderforge-native-linux-x86_64

@@ -3,15 +3,20 @@ extends EditorPlugin
 
 const DOCK_TITLE := "Cinderforge"
 const STARTER_SCENE_PATH := "res://scenes/cinderforge_world.tscn"
+const STARTER_TEMPLATE_DIR := "res://addons/cinderforge/templates/starter_game"
+const IMPORT_DIR := "res://assets/imported"
 
 var dock: VBoxContainer
 var status_label: Label
+var game_name_input: LineEdit
+var asset_dialog: FileDialog
+var pending_asset_path := ""
 
 
 func _enter_tree() -> void:
 	dock = VBoxContainer.new()
 	dock.name = "CinderforgeWorkspace"
-	dock.custom_minimum_size = Vector2(250, 180)
+	dock.custom_minimum_size = Vector2(270, 300)
 
 	var heading := Label.new()
 	heading.text = "NOVA CINDERFORGE"
@@ -19,9 +24,31 @@ func _enter_tree() -> void:
 	dock.add_child(heading)
 
 	var description := Label.new()
-	description.text = "Native project workspace"
+	description.text = "Native game production workspace · Godot 4.8"
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dock.add_child(description)
+
+	var game_label := Label.new()
+	game_label.text = "New playable game"
+	dock.add_child(game_label)
+
+	game_name_input = LineEdit.new()
+	game_name_input.placeholder_text = "My Game"
+	game_name_input.text = "My Game"
+	dock.add_child(game_name_input)
+
+	var create_game_button := Button.new()
+	create_game_button.text = "Create playable game project"
+	create_game_button.pressed.connect(_on_create_game_pressed)
+	dock.add_child(create_game_button)
+
+	var import_button := Button.new()
+	import_button.text = "Import Blender asset (GLB)"
+	import_button.pressed.connect(_on_import_asset_pressed)
+	dock.add_child(import_button)
+
+	var separator := HSeparator.new()
+	dock.add_child(separator)
 
 	var create_button := Button.new()
 	create_button.text = "Create / open starter world"
@@ -33,6 +60,14 @@ func _enter_tree() -> void:
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dock.add_child(status_label)
 
+	asset_dialog = FileDialog.new()
+	asset_dialog.title = "Import a Blender-exported game asset"
+	asset_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	asset_dialog.access = FileDialog.ACCESS_FILESYSTEM
+	asset_dialog.filters = PackedStringArray(["*.glb ; glTF Binary (recommended)"])
+	asset_dialog.file_selected.connect(_on_asset_file_selected)
+	dock.add_child(asset_dialog)
+
 	add_control_to_dock(DOCK_SLOT_RIGHT_UL, dock)
 
 
@@ -40,6 +75,99 @@ func _exit_tree() -> void:
 	if is_instance_valid(dock):
 		remove_control_from_docks(dock)
 		dock.queue_free()
+
+
+func _on_create_game_pressed() -> void:
+	var slug := game_name_input.text.strip_edges().validate_filename().to_lower()
+	if slug.is_empty():
+		slug = "my_game"
+	slug = slug.replace(" ", "_")
+	var target_dir := "res://games/" + slug
+	var absolute_dir := ProjectSettings.globalize_path(target_dir)
+	var directory_error := DirAccess.make_dir_recursive_absolute(absolute_dir)
+	if directory_error != OK and directory_error != ERR_ALREADY_EXISTS:
+		_set_status("Could not create game folder (error %d)." % directory_error)
+		return
+
+	for filename in ["player_controller.gd", "training_dummy.gd"]:
+		var source := STARTER_TEMPLATE_DIR + "/" + filename
+		var destination := target_dir + "/" + filename
+		var copy_error := DirAccess.copy_absolute(ProjectSettings.globalize_path(source), ProjectSettings.globalize_path(destination))
+		if copy_error != OK:
+			_set_status("Could not copy %s (error %d)." % [filename, copy_error])
+			return
+
+	var template_scene := FileAccess.get_file_as_string(STARTER_TEMPLATE_DIR + "/main.tscn")
+	template_scene = template_scene.replace(STARTER_TEMPLATE_DIR, target_dir)
+	var scene_path := target_dir + "/main.tscn"
+	var scene_file := FileAccess.open(scene_path, FileAccess.WRITE)
+	if scene_file == null:
+		_set_status("Could not write starter game scene.")
+		return
+	scene_file.store_string(template_scene)
+	scene_file.close()
+
+	ProjectSettings.set_setting("application/run/main_scene", scene_path)
+	var settings_error := ProjectSettings.save()
+	if settings_error != OK:
+		_set_status("Game created, but project settings could not be saved (error %d)." % settings_error)
+		return
+
+	get_editor_interface().open_scene_from_path(scene_path)
+	_set_status("Playable game created at %s. Press F6 to run the scene or F5 to run the project." % scene_path)
+
+
+func _on_import_asset_pressed() -> void:
+	asset_dialog.popup_centered_ratio(0.72)
+
+
+func _on_asset_file_selected(source_path: String) -> void:
+	var extension := source_path.get_extension().to_lower()
+	if extension != "glb":
+		_set_status("Export Blender assets as a single-file GLB first; this keeps textures and materials together.")
+		return
+
+	var directory_error := DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(IMPORT_DIR))
+	if directory_error != OK and directory_error != ERR_ALREADY_EXISTS:
+		_set_status("Could not create imported-assets folder (error %d)." % directory_error)
+		return
+
+	var filename := source_path.get_file().validate_filename()
+	var destination := IMPORT_DIR + "/" + filename
+	var copy_error := DirAccess.copy_absolute(source_path, ProjectSettings.globalize_path(destination))
+	if copy_error != OK:
+		_set_status("Asset copy failed (error %d)." % copy_error)
+		return
+
+	var manifest_source := source_path.get_basename() + ".cforge.json"
+	if FileAccess.file_exists(manifest_source):
+		var manifest_destination := destination.get_basename() + ".cforge.json"
+		DirAccess.copy_absolute(manifest_source, ProjectSettings.globalize_path(manifest_destination))
+
+	pending_asset_path = destination
+	var filesystem := get_editor_interface().get_resource_filesystem()
+	if not filesystem.filesystem_changed.is_connected(_on_import_filesystem_changed):
+		filesystem.filesystem_changed.connect(_on_import_filesystem_changed, CONNECT_ONE_SHOT)
+	filesystem.scan()
+	_set_status("Copied %s. Godot is importing meshes, materials, textures and animation data…" % filename)
+
+
+func _on_import_filesystem_changed() -> void:
+	if pending_asset_path.is_empty():
+		return
+	var imported_path := pending_asset_path
+	pending_asset_path = ""
+	var imported_resource := ResourceLoader.load(imported_path)
+	if imported_resource is PackedScene:
+		var root := get_editor_interface().get_edited_scene_root()
+		if root:
+			var instance := imported_resource.instantiate()
+			root.add_child(instance)
+			instance.owner = root
+			get_editor_interface().mark_scene_as_unsaved()
+			_set_status("Imported and added %s to the open scene." % imported_path.get_file())
+			return
+	_set_status("Imported %s into assets/imported. Drag it from the FileSystem dock into a scene." % imported_path.get_file())
 
 
 func _on_create_world_pressed() -> void:
