@@ -27,15 +27,36 @@ for required in (
     "DirAccess.copy_absolute",
     "filesystem.scan()",
     "get_editor_interface",
+    "manifest_source",
+    ".cforge.json",
 ):
     assert required in plugin, f"Missing editor workflow: {required}"
 
 template = ROOT / "addons/cinderforge/templates/starter_game"
 scene = (template / "main.tscn").read_text()
-for required in ('type="CharacterBody3D"', 'type="Camera3D"', 'type="StaticBody3D"', "GroundCollision", "TrainingDummy"):
+for required in (
+    'type="CharacterBody3D"',
+    'type="Camera3D"',
+    'type="SpringArm3D"',
+    'type="StaticBody3D"',
+    "CameraPivot",
+    "GroundCollision",
+    "TrainingDummy",
+    "Material_player",
+    "Material_dummy",
+):
     assert required in scene, f"Starter game missing: {required}"
 player = (template / "player_controller.gd").read_text()
-for required in ("move_and_slide()", "KEY_W", "KEY_SPACE", "_attack()", "intersect_ray"):
+for required in (
+    "move_and_slide()",
+    "KEY_W",
+    "KEY_SPACE",
+    "_attack()",
+    "intersect_ray",
+    "attack_cooldown",
+    "attack_timer",
+    "look_at(",
+):
     assert required in player, f"Starter player missing: {required}"
 dummy = (template / "training_dummy.gd").read_text()
 assert "take_damage" in dummy and "queue_free()" in dummy
@@ -50,4 +71,4 @@ presets = (ROOT / "export_presets.cfg").read_text()
 assert 'name="Linux/X11"' in presets
 assert "binary_format/embed_pck=true" in presets
 
-print("Cinderforge native project, playable starter, Blender GLB exporter, and Linux export contracts passed.")
+print("Cinderforge native project, third-person starter, Blender exporter, and Linux export contracts passed.")
