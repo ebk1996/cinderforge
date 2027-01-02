@@ -64,7 +64,7 @@ func _enter_tree() -> void:
 	asset_dialog.title = "Import a Blender-exported game asset"
 	asset_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	asset_dialog.access = FileDialog.ACCESS_FILESYSTEM
-	asset_dialog.filters = PackedStringArray(["*.glb ; glTF Binary (recommended)", "*.gltf ; glTF JSON"])
+	asset_dialog.filters = PackedStringArray(["*.glb ; glTF Binary (recommended)"])
 	asset_dialog.file_selected.connect(_on_asset_file_selected)
 	dock.add_child(asset_dialog)
 
@@ -123,8 +123,8 @@ func _on_import_asset_pressed() -> void:
 
 func _on_asset_file_selected(source_path: String) -> void:
 	var extension := source_path.get_extension().to_lower()
-	if extension not in ["glb", "gltf"]:
-		_set_status("Export Blender assets as GLB or glTF first.")
+	if extension != "glb":
+		_set_status("Export Blender assets as a single-file GLB first; this keeps textures and materials together.")
 		return
 
 	var directory_error := DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(IMPORT_DIR))
