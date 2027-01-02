@@ -49,6 +49,12 @@ func _enter_tree() -> void:
 	import_button.pressed.connect(_on_import_asset_pressed)
 	dock.add_child(import_button)
 
+	var run_button := Button.new()
+	run_button.text = "▶  Run Last Drop"
+	run_button.tooltip_text = "Launch the configured main game scene (F5)."
+	run_button.pressed.connect(_on_run_project_pressed)
+	dock.add_child(run_button)
+
 	var build_button := Button.new()
 	build_button.text = "Build Linux Game"
 	build_button.tooltip_text = "Export the current Godot project as a standalone Linux game and smoke-test it."
@@ -123,6 +129,15 @@ func _on_create_game_pressed() -> void:
 
 	get_editor_interface().open_scene_from_path(scene_path)
 	_set_status("Playable game created at %s. Press F6 to run the scene or F5 to run the project." % scene_path)
+
+
+func _on_run_project_pressed() -> void:
+	var main_scene := str(ProjectSettings.get_setting("application/run/main_scene", ""))
+	if main_scene.is_empty() or not ResourceLoader.exists(main_scene):
+		_set_status("The configured main scene is missing. Set application/run/main_scene in Project Settings.")
+		return
+	get_editor_interface().play_main_scene()
+	_set_status("Launching %s…" % main_scene)
 
 
 func _on_build_game_pressed() -> void:

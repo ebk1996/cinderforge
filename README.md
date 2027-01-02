@@ -29,7 +29,8 @@ Run `bash tools/build-game.sh` with Godot 4.8 and its Linux export template inst
 
 ## Cinderforge editor workflows
 
-The Cinderforge dock provides:
+The Cinderforge editor is built from the pinned Godot 4.8 source tree (not merely renamed from an upstream download), then extended with a NOVA-owned editor plugin. The Cinderforge dock provides:
+- **Run Last Drop** — launch the configured main game scene directly from the Cinderforge dock.
 - **Create playable game project** — generate a separate third-person starter game.
 - **Import World / Blender package** — import a self-contained GLB or validated `.cforge.zip` package.
 - **Build Linux Game** — export and smoke-test a standalone Linux executable.
@@ -43,7 +44,7 @@ Install `tools/blender/cinderforge_glb_exporter.py` in Blender 3.6+ as an add-on
 
 ## Engine baseline and honest boundaries
 
-The native engine baseline is Godot Engine **4.8-stable**, pinned to commit `6b1d9928daae3867beddb1110a99468b4b09cf34`. Godot's integrated Jolt physics module is used. Linux x86_64 is the automated build target.
+The native engine baseline is Godot Engine **4.8-stable**, pinned to commit `6b1d9928daae3867beddb1110a99468b4b09cf34`. CI builds both the native editor and release export template from this source revision, then layers NOVA's Cinderforge editor plugin and workflows on top. Godot's integrated Jolt physics module is used. Linux x86_64 is the automated build target.
 
 Last Drop is a gameplay prototype with local bots, not a 100-player networked battle royale. Online multiplayer, matchmaking, replication, dedicated servers, anti-cheat, advanced building/editing, large-scale terrain, production animation/content pipelines and a complete AAA tool suite are future work—not shipped features.
 
