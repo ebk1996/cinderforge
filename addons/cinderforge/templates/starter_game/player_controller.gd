@@ -2,7 +2,7 @@ extends CharacterBody3D
 
 @export var move_speed: float = 7.0
 @export var jump_velocity: float = 5.5
-@export var attack_range: float = 12.0
+@export var attack_range: float = 18.0
 @export var attack_damage: float = 25.0
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -50,8 +50,11 @@ func _attack() -> void:
 	var camera := get_viewport().get_camera_3d()
 	if not camera:
 		return
-	var origin := camera.global_position
-	var target := origin + -camera.global_basis.z * attack_range
+	var forward := -camera.global_basis.z
+	forward.y = 0.0
+	forward = forward.normalized()
+	var origin := global_position + Vector3.UP * 1.1
+	var target := origin + forward * attack_range
 	var query := PhysicsRayQueryParameters3D.create(origin, target)
 	query.exclude = [get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
