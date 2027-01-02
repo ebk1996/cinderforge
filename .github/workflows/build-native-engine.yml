@@ -33,8 +33,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
-      - name: Check out Cinderforge project
+      - name: Check out Cinderforge project and pinned Godot submodule
         uses: actions/checkout@v4
+        with:
+          submodules: true
 
       - name: Read pinned upstream revision
         id: pin
@@ -48,15 +50,7 @@ jobs:
           print("version="+p["version"])
           PY
 
-      - name: Check out exact Godot source revision
-        uses: actions/checkout@v4
-        with:
-          repository: godotengine/godot
-          ref: ${{ steps.pin.outputs.commit }}
-          path: upstream/godot
-          fetch-depth: 1
-
-      - name: Verify upstream pin and license
+      - name: Verify pinned Godot submodule and license
         working-directory: upstream/godot
         run: |
           test "$(git rev-parse HEAD)" = "${{ steps.pin.outputs.commit }}"
