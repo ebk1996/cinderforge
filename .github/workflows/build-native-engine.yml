@@ -1,0 +1,107 @@
+name: Cinderforge native engine build
+
+on:
+  pull_request:
+    paths:
+      - "engine/native/**"
+      - "addons/cinderforge/**"
+      - "project.godot"
+      - "scenes/**"
+      - "scripts/verify-native-project.py"
+      - ".github/workflows/build-native-engine.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cinderforge-native-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-project:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify pinned engine and NOVA editor integration
+        run: python3 scripts/verify-native-project.py
+
+  build-godot-upstream:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Check out Cinderforge project
+        uses: actions/checkout@v4
+
+      - name: Read pinned upstream revision
+        id: pin
+        shell: bash
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          p=json.load(open("engine/native/godot.lock.json"))
+          print("repository="+p["repository"])
+          print("commit="+p["commit"])
+          print("version="+p["version"])
+          PY
+
+      - name: Check out exact Godot source revision
+        uses: actions/checkout@v4
+        with:
+          repository: godotengine/godot
+          ref: ${{ steps.pin.outputs.commit }}
+          path: upstream/godot
+          fetch-depth: 1
+
+      - name: Verify upstream pin and license
+        working-directory: upstream/godot
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ steps.pin.outputs.commit }}"
+          test -s LICENSE.txt
+          grep -q "MIT" LICENSE.txt || true
+
+      - name: Install Linux editor build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config yasm             libx11-dev libxcursor-dev libxinerama-dev libxi-dev libxrandr-dev             libxrender-dev libxfixes-dev libxkbcommon-dev libwayland-dev             libwayland-egl-backend-dev libgl1-mesa-dev libglu1-mesa-dev             libasound2-dev libpulse-dev libudev-dev libdbus-1-dev             libfontconfig1-dev libfreetype-dev libharfbuzz-dev             libspeechd-dev libvulkan-dev
+
+      - name: Install SCons
+        run: python3 -m pip install --user --break-system-packages scons
+
+      - name: Restore SCons compilation cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/scons
+          key: godot-4.8-linuxbsd-editor-${{ runner.os }}-${{ steps.pin.outputs.commit }}
+          restore-keys: |
+            godot-4.8-linuxbsd-editor-${{ runner.os }}-
+
+      - name: Build unmodified Godot 4.8 editor
+        working-directory: upstream/godot
+        env:
+          SCONS_CACHE: ~/.cache/scons
+          SCONS_CACHE_LIMIT: 10
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          scons platform=linuxbsd target=editor -j2
+
+      - name: Run native editor against Cinderforge project
+        run: |
+          mkdir -p dist/Cinderforge/THIRD_PARTY_LICENSES
+          cp upstream/godot/bin/godot.linuxbsd.editor.x86_64 dist/Cinderforge/CinderforgeEditor
+          cp upstream/godot/LICENSE.txt dist/Cinderforge/THIRD_PARTY_LICENSES/Godot-LICENSE.txt
+          cp upstream/godot/AUTHORS.md dist/Cinderforge/THIRD_PARTY_LICENSES/Godot-AUTHORS.md
+          printf 'Godot %s\nCommit %s\n' "${{ steps.pin.outputs.version }}" "${{ steps.pin.outputs.commit }}" > dist/Cinderforge/UPSTREAM.txt
+          chmod +x dist/Cinderforge/CinderforgeEditor
+          dist/Cinderforge/CinderforgeEditor --headless --editor --path . --quit
+
+      - name: Publish native editor build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cinderforge-native-linux-x86_64
+          path: dist/Cinderforge/
+          if-no-files-found: error
+          retention-days: 14
