@@ -82,6 +82,10 @@ ast.parse(addon_source, filename=str(blender_addon))
 for required in ('export_format="GLB"', "export_animations=True", 'export_materials="EXPORT"', "cinderforge.asset/v1"):
     assert required in addon_source, f"Blender exporter missing: {required}"
 
+workflow = (ROOT / ".github/workflows/build-native-engine.yml").read_text()
+for required in ("blender", "scripts/test-blender-exporter.py", "cinderforge-blender-test/sample.glb", "scripts/test-cforge-package.gd"):
+    assert required in workflow, f"Native CI integration step missing: {required}"
+
 build_script = (ROOT / "tools/build-game.sh").read_text()
 for required in ("--export-release", "Linux/X11", "--quit-after 2", "GODOT_BIN"):
     assert required in build_script, f"Game build script missing: {required}"
