@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "engine": "Godot Engine",
+  "version": "4.8-stable",
+  "repository": "https://github.com/godotengine/godot.git",
+  "commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "license": "MIT",
+  "licenseFile": "LICENSE.txt",
+  "build": {
+    "platform": "linuxbsd",
+    "target": "editor",
+    "configuration": "release",
+    "sconsArguments": [
+      "platform=linuxbsd",
+      "target=editor"
+    ]
+  },
+  "policy": "Build unmodified upstream first. NOVA patches and extensions are maintained separately and must preserve upstream history and notices."
+}
