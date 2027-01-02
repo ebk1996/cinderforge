@@ -90,7 +90,12 @@ jobs:
           cp upstream/godot/AUTHORS.md dist/Cinderforge/THIRD_PARTY_LICENSES/Godot-AUTHORS.md
           printf 'Godot %s\nCommit %s\n' "${{ steps.pin.outputs.version }}" "${{ steps.pin.outputs.commit }}" > dist/Cinderforge/UPSTREAM.txt
           chmod +x dist/Cinderforge/CinderforgeEditor
-          dist/Cinderforge/CinderforgeEditor --headless --editor --path . --quit
+          set -o pipefail
+          dist/Cinderforge/CinderforgeEditor --headless --editor --path . --quit --verbose 2>&1 | tee dist/Cinderforge/editor-smoke.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" dist/Cinderforge/editor-smoke.log; then
+            echo "Cinderforge editor plugin smoke test reported a script load error."
+            exit 1
+          fi
 
       - name: Publish native editor build artifact
         uses: actions/upload-artifact@v4
