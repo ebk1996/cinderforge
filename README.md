@@ -13,6 +13,8 @@ The **Cinderforge** dock provides:
 - **Import Blender asset** — bring a single-file GLB into the current level, including glTF-compatible geometry, PBR materials, textures and animation tracks.
 - **Create / open starter world** — retain the original scene-authoring workflow.
 
+Run `bash tools/build-game.sh` to export and smoke-test a standalone Linux game (Godot 4.8 and the Linux export template must be installed). Set `GODOT_BIN=/path/to/Godot` if the editor executable is not on `PATH`.
+
 See [Native Engine build and roadmap](docs/NATIVE_ENGINE.md) for the full workflow.
 
 ## Blender pipeline
