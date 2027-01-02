@@ -49,6 +49,12 @@ func _enter_tree() -> void:
 	import_button.pressed.connect(_on_import_asset_pressed)
 	dock.add_child(import_button)
 
+	var build_button := Button.new()
+	build_button.text = "Build Linux Game"
+	build_button.tooltip_text = "Export the current Godot project as a standalone Linux game and smoke-test it."
+	build_button.pressed.connect(_on_build_game_pressed)
+	dock.add_child(build_button)
+
 	var separator := HSeparator.new()
 	dock.add_child(separator)
 
@@ -117,6 +123,45 @@ func _on_create_game_pressed() -> void:
 
 	get_editor_interface().open_scene_from_path(scene_path)
 	_set_status("Playable game created at %s. Press F6 to run the scene or F5 to run the project." % scene_path)
+
+
+func _on_build_game_pressed() -> void:
+	var project_dir := ProjectSettings.globalize_path("res://")
+	var output_dir := ProjectSettings.globalize_path("res://build/linux")
+	var output_path := output_dir.path_join("CinderforgeGame.x86_64")
+	var directory_error := DirAccess.make_dir_recursive_absolute(output_dir)
+	if directory_error != OK and directory_error != ERR_ALREADY_EXISTS:
+		_set_status("Could not create build/linux (error %d)." % directory_error)
+		return
+
+	_set_status("Building standalone Linux game… This can take a few minutes.")
+	await get_tree().process_frame
+
+	var build_output: Array = []
+	var godot_executable := OS.get_executable_path()
+	var build_exit := OS.execute(godot_executable, PackedStringArray([
+		"--headless",
+		"--path", project_dir,
+		"--export-release", "Linux/X11",
+		output_path
+	]), build_output, true)
+	if build_exit != 0 or not FileAccess.file_exists(output_path):
+		_set_status("Game export failed (exit %d). Check the Godot Output panel for details." % build_exit)
+		for line in build_output:
+			push_error(str(line))
+		return
+
+	var game_output: Array = []
+	var smoke_exit := OS.execute(output_path, PackedStringArray([
+		"--headless", "--quit-after", "2"
+	]), game_output, true)
+	if smoke_exit != 0:
+		_set_status("Export succeeded, but the game smoke test failed (exit %d). Check the Output panel." % smoke_exit)
+		for line in game_output:
+			push_error(str(line))
+		return
+
+	_set_status("Game built and smoke-tested: res://build/linux/CinderforgeGame.x86_64")
 
 
 func _on_import_asset_pressed() -> void:
