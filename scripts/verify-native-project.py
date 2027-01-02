@@ -12,6 +12,7 @@ assert lock["license"] == "MIT"
 assert (ROOT / "project.godot").is_file()
 assert (ROOT / "scenes/cinderforge_world.tscn").is_file()
 assert (ROOT / "addons/cinderforge/plugin.cfg").is_file()
+assert (ROOT / "scripts/test-cforge-package.gd").is_file()
 project = (ROOT / "project.godot").read_text()
 assert 'run/main_scene="res://addons/cinderforge/templates/starter_game/main.tscn"' in project
 
@@ -61,6 +62,10 @@ for required in (
     "look_at(",
 ):
     assert required in player, f"Starter player missing: {required}"
+package_test = (ROOT / "scripts/test-cforge-package.gd").read_text()
+for required in ("ZIPReader.new()", "sample.glb", "sample.cforge.json", "cinderforge.asset/v1"):
+    assert required in package_test, f"Native package smoke test missing: {required}"
+
 dummy = (template / "training_dummy.gd").read_text()
 assert "take_damage" in dummy and "queue_free()" in dummy
 
