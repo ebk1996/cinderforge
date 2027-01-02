@@ -8,7 +8,7 @@ Godot 4.8 includes its Jolt physics module. Cinderforge uses that integrated mod
 
 The NOVA-owned editor dock provides:
 - **Create playable game project** — generates a named game folder with a third-person CharacterBody3D controller, follow camera and spring arm, collision-backed ground, lighting/environment, and a damageable target. It sets the new scene as the project run scene.
-- **Import World / Blender package** — copies a self-contained GLB and optional `.cforge.json` sidecar into `res://assets/imported`, triggers Godot's import scan, and adds the imported scene to the open level when import completes.
+- **Import World / Blender package** — copies a self-contained GLB and its required, schema- and filename-validated `.cforge.json` sidecar into `res://assets/imported`, triggers Godot's import scan, and adds the imported scene to the open level when import completes.
 - **Create / open starter world** — retains the original scene-authoring workflow.
 
 The default project opens into a playable sample game. WASD moves, Space jumps, and left-click performs a forward melee raycast attack with a short cooldown against damageable objects. The third-person camera follows the player using a SpringArm3D. This is a real native Godot project with physics and scene resources, not a Three.js mock-up. It is a starter foundation, not a finished commercial game.
