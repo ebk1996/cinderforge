@@ -182,12 +182,19 @@ func _on_asset_file_selected(source_path: String) -> void:
 		_set_status("Could not create imported-assets folder (error %d)." % directory_error)
 		return
 
+	var source_bytes := FileAccess.get_file_as_bytes(source_path)
+	if source_bytes.size() > MAX_IMPORTED_ASSET_BYTES or not _is_valid_glb(source_bytes):
+		_set_status("The Blender GLB is invalid or exceeds the 250 MiB import limit.")
+		return
+
 	var filename := source_path.get_file().validate_filename()
 	var destination := IMPORT_DIR + "/" + filename
-	var copy_error := DirAccess.copy_absolute(source_path, ProjectSettings.globalize_path(destination))
-	if copy_error != OK:
-		_set_status("Asset copy failed (error %d)." % copy_error)
+	var output := FileAccess.open(destination, FileAccess.WRITE)
+	if output == null:
+		_set_status("Could not write imported GLB into the project.")
 		return
+	output.store_buffer(source_bytes)
+	output.close()
 
 	var manifest_source := source_path.get_basename() + ".cforge.json"
 	if FileAccess.file_exists(manifest_source):
@@ -224,34 +231,50 @@ func _import_cinderforge_package(source_path: String) -> void:
 
 	var glb_entry := glb_entries[0]
 	var glb_bytes := archive.read_file(glb_entry)
-	if glb_bytes.is_empty() or glb_bytes.size() > MAX_IMPORTED_ASSET_BYTES:
+	if glb_bytes.size() > MAX_IMPORTED_ASSET_BYTES or not _is_valid_glb(glb_bytes):
 		archive.close()
-		_set_status("The packaged GLB is empty or exceeds the 250 MiB import limit.")
+		_set_status("The packaged GLB is invalid or exceeds the 250 MiB import limit.")
 		return
+
+	var manifest_entry := glb_entry.get_basename() + ".cforge.json"
+	if not archive_entries.has(manifest_entry):
+		archive.close()
+		_set_status("Cinderforge package is missing its .cforge.json manifest.")
+		return
+	var manifest_bytes := archive.read_file(manifest_entry)
+	if manifest_bytes.is_empty() or manifest_bytes.size() > MAX_MANIFEST_BYTES:
+		archive.close()
+		_set_status("The Cinderforge manifest is empty or exceeds the 1 MiB limit.")
+		return
+	var manifest_value = JSON.parse_string(manifest_bytes.get_string_from_utf8())
+	if not manifest_value is Dictionary or manifest_value.get("schema", "") != "cinderforge.asset/v1" or manifest_value.get("format", "") != "glb" or manifest_value.get("asset_file", "") != glb_entry.get_file():
+		archive.close()
+		_set_status("The Cinderforge manifest does not match the packaged GLB.")
+		return
+	archive.close()
 
 	var filename := glb_entry.get_file().validate_filename()
 	var destination := IMPORT_DIR + "/" + filename
+	var manifest_destination := destination.get_basename() + ".cforge.json"
 	var output := FileAccess.open(destination, FileAccess.WRITE)
 	if output == null:
-		archive.close()
 		_set_status("Could not write imported GLB into the project.")
 		return
+	var manifest_output := FileAccess.open(manifest_destination, FileAccess.WRITE)
+	if manifest_output == null:
+		output.close()
+		_set_status("Could not write the Cinderforge manifest into the project.")
+		return
+	manifest_output.store_buffer(manifest_bytes)
+	manifest_output.close()
 	output.store_buffer(glb_bytes)
 	output.close()
 
-	var manifest_entry := glb_entry.get_basename() + ".cforge.json"
-	if archive_entries.has(manifest_entry):
-		var manifest_bytes := archive.read_file(manifest_entry)
-		if manifest_bytes.size() <= MAX_MANIFEST_BYTES:
-			var manifest_value = JSON.parse_string(manifest_bytes.get_string_from_utf8())
-			if manifest_value is Dictionary and manifest_value.get("schema", "") == "cinderforge.asset/v1":
-				var manifest_output := FileAccess.open(destination.get_basename() + ".cforge.json", FileAccess.WRITE)
-				if manifest_output:
-					manifest_output.store_buffer(manifest_bytes)
-					manifest_output.close()
-
-	archive.close()
 	_queue_asset_import(destination, filename)
+
+
+func _is_valid_glb(bytes: PackedByteArray) -> bool:
+	return bytes.size() >= 20 and bytes.slice(0, 4).get_string_from_ascii() == "glTF" and bytes.decode_u32(4) == 2 and bytes.decode_u32(8) == bytes.size()
 
 
 func _queue_asset_import(destination: String, filename: String) -> void:
